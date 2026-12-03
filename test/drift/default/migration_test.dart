@@ -215,10 +215,10 @@ void main() {
       expect(income.map((c) => c.name), ['主動收入', '被動收入', '意外收入']);
     });
 
-    test('每個 CWMoney 分類的子分類都建好了，共 73 個', () async {
+    test('每個 CWMoney 分類的子分類都建好了，共 72 個', () async {
       expect(
         (await rows('SELECT COUNT(*) AS n FROM subcategories')).single['n'],
-        73,
+        72,
       );
       final subs = await rows(
         'SELECT name FROM subcategories WHERE category_id = 12 ORDER BY sort_order',
@@ -427,6 +427,43 @@ void main() {
                   .getSingle())
               .data;
       expect(row['recurring_id'], id);
+    });
+  });
+
+  group('版本 5 → 6：手機上 1.0.2 的資料', () {
+    late AppDatabase db;
+
+    setUp(() async {
+      final schema = await verifier.schemaAt(5);
+      schema.rawDatabase.execute('''
+        INSERT INTO account_groups (id, name, icon, sort_order, default_type)
+          VALUES (1, '銀行', 'bank', 0, 'bank');
+        INSERT INTO accounts (id, name, type, initial_balance, sort_order, is_archived, created_at, group_id, currency, exchange_rate, include_in_total)
+          VALUES (1, '薪轉戶', 'bank', 1000, 0, 0, 1764633600, 1, 'TWD', 1.0, 1),
+                 (2, '備用戶', 'bank', 0, 1, 0, 1764633600, 1, 'TWD', 1.0, 1);
+        INSERT INTO transactions (id, type, amount, account_id, to_account_id, category_id, occurred_on, note, created_at, updated_at)
+          VALUES (1, 'transfer', 300, 1, 2, NULL, '2026-12-01', '', 1764633600, 1764633600);
+      ''');
+      db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, AppDatabase.currentSchemaVersion);
+    });
+    tearDown(() => db.close());
+
+    test('帳戶和紀錄不變；別名是空的', () async {
+      final balances = await db.accountsDao.watchBalances().first;
+      expect(
+        {for (final b in balances) b.account.name: b.balance},
+        {'薪轉戶': 700, '備用戶': 300},
+      );
+      expect(await db.accountAliasesDao.all(), isEmpty);
+    });
+
+    test('升級後可以新增別名；刪除帳戶時別名一起刪除', () async {
+      final id = await db.accountsDao.createAccount(name: '新帳戶');
+      await db.accountAliasesDao.setForAccount(id, ['5678']);
+      expect(await db.accountAliasesDao.forAccount(id), ['5678']);
+      await db.accountsDao.deleteAccount(id);
+      expect(await db.accountAliasesDao.all(), isEmpty);
     });
   });
 }

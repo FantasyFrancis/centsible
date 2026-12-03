@@ -34,13 +34,13 @@ void main() {
       (await subsOf(categoryName)).firstWhere((s) => s.name == subName).id;
 
   group('預設分類', () {
-    test('新安裝：CWMoney 的 15 個主分類、73 個子分類，依使用次數排列', () async {
+    test('新安裝：CWMoney 的 15 個主分類、72 個子分類，依使用次數排列', () async {
       final expense = await db.categoriesDao
           .watchByType(CategoryType.expense)
           .first;
       expect(expense, hasLength(12));
       final grouped = await db.subcategoriesDao.watchAllGrouped().first;
-      expect(grouped.values.expand((l) => l), hasLength(73));
+      expect(grouped.values.expand((l) => l), hasLength(72));
       expect((await subsOf('飲食')).map((s) => s.name), [
         '午餐', '晚餐', '飲料', '早餐', '宵夜', '零食&點心', '酒', //
       ]);

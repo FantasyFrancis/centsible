@@ -242,7 +242,15 @@ void main() {
         const Offset(0, -50),
       );
       await tester.tapAt(tester.getTopLeft(foreign) + const Offset(4, 4));
+      // 帳戶明細（階段 16）：最大金額、兩種期間都不能超出畫面。
+      await pumpUntilFound(tester, find.byKey(const Key('edit-account')));
+      await pumpUntilSettled(tester);
+      await tester.tap(find.text('全部紀錄'));
+      await pumpUntilSettled(tester);
+      await tester.tap(find.byKey(const Key('edit-account')));
       await pumpUntilFound(tester, find.text('編輯帳戶'));
+      await pumpUntilSettled(tester);
+      await tester.tap(find.byType(BackButton));
       await pumpUntilSettled(tester);
       await tester.tap(find.byType(BackButton));
       await pumpUntilSettled(tester);
@@ -548,6 +556,13 @@ void main() {
             matching: find.byType(Scrollable),
           )
           .first;
+      // 字體 2 倍時隱私提醒很長，帳戶選單在畫面下方，先捲過去。
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('shot-account')),
+        200,
+        scrollable: page,
+      );
+      await pumpUntilSettled(tester);
       await tester.tap(find.byKey(const Key('shot-account')));
       await pumpUntilSettled(tester);
       await tester.tap(find.text(account).last);

@@ -9,6 +9,7 @@ import '../../data/database.dart';
 import '../../providers.dart';
 import '../records/amount_text.dart';
 import '../records/records_page.dart';
+import 'account_detail_page.dart';
 import 'account_form_page.dart';
 import 'account_groups_page.dart';
 import 'account_view_settings.dart';
@@ -90,15 +91,15 @@ class AccountsPage extends ConsumerWidget {
   }
 }
 
-/// 開啟帳戶表單，關閉後依結果顯示提示。
-Future<void> openAccountForm(
+/// 開啟帳戶表單，關閉後依結果顯示提示。回傳表單的結果（帳戶明細頁要知道帳戶是否被刪除）。
+Future<AccountFormResult?> openAccountForm(
   BuildContext context, {
   AccountWithBalance? initial,
 }) async {
   final result = await Navigator.of(context).push<AccountFormResult>(
     MaterialPageRoute(builder: (_) => AccountFormPage(initial: initial)),
   );
-  if (result == null || !context.mounted) return;
+  if (result == null || !context.mounted) return result;
   final message = switch (result) {
     AccountFormResult.created => '已新增帳戶',
     AccountFormResult.updated => '已更新帳戶',
@@ -109,6 +110,7 @@ Future<void> openAccountForm(
   ScaffoldMessenger.of(context)
     ..hideCurrentSnackBar()
     ..showSnackBar(SnackBar(content: Text(message)));
+  return result;
 }
 
 /// 資產、負債、淨資產：只算「計入總資產」的帳戶（包含已封存的：
@@ -355,17 +357,20 @@ class _GroupHeader extends StatelessWidget {
                   ),
                 ),
               ),
+              // Align 撐滿再靠右（見 records_widgets.dart 的 DayHeader）。
               Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
+                child: Align(
                   alignment: Alignment.centerRight,
-                  child: Text(
-                    hide ? hiddenAmount : formatMoneyWithSign(subtotal),
-                    style: theme.textTheme.titleSmall?.copyWith(
-                      color: subtotal < 0 && !hide
-                          ? AmountColors.expenseOf(context)
-                          : theme.colorScheme.primary,
-                      fontFeatures: const [FontFeature.tabularFigures()],
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      hide ? hiddenAmount : formatMoneyWithSign(subtotal),
+                      style: theme.textTheme.titleSmall?.copyWith(
+                        color: subtotal < 0 && !hide
+                            ? AmountColors.expenseOf(context)
+                            : theme.colorScheme.primary,
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                      ),
                     ),
                   ),
                 ),
@@ -431,7 +436,12 @@ class _AccountTile extends StatelessWidget {
           ),
         ),
       ),
-      onTap: () => openAccountForm(context, initial: item),
+      // 點帳戶看明細（階段 16）；編輯帳戶在明細頁右上角。
+      onTap: () => Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => AccountDetailPage(accountId: account.id),
+        ),
+      ),
     );
   }
 }

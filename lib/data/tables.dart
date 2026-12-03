@@ -65,6 +65,26 @@ class Accounts extends Table {
       boolean().withDefault(const Constant(true))();
 }
 
+/// 帳戶的別名：帳號末碼、截圖上出現的帳號或戶名。（資料庫版本 6 新增）
+///
+/// 截圖匯入時，銀行截圖寫的是「轉出至 822-****1234」這種帳號，而不是你取的帳戶名稱。
+/// - 使用者在帳戶表單填的「帳號或識別文字」（例如末 4 碼 1234）會放進給 AI 的指令，
+///   AI 看到截圖上的帳號就知道是哪個帳戶
+/// - 匯入預覽裡「是我的某某帳戶」「不是我的帳戶」的選擇也存在這裡，下次自動對應
+///
+/// [accountId] 是 null 代表「不是我的帳戶」（例如房東的帳號）：轉出記成支出、轉入記成收入。
+/// 帳戶刪除時，它的別名一起刪除。
+@DataClassName('AccountAlias')
+class AccountAliases extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get alias => text().withLength(min: 1, max: 40).unique()();
+  IntColumn get accountId => integer().nullable().references(
+    Accounts,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+}
+
 /// 收支分類。
 class Categories extends Table {
   IntColumn get id => integer().autoIncrement()();

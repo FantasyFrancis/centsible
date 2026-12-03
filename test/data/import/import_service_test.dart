@@ -93,7 +93,7 @@ void main() {
     test('寫入所有紀錄、帳戶、分類；紀錄都標記來自這次匯入', () async {
       final result = await importSample();
       expect(result.entryCount, 9);
-      expect(await counts(), {'t': 9, 'a': 5, 'c': 16, 's': 75, 'b': 1});
+      expect(await counts(), {'t': 9, 'a': 5, 'c': 16, 's': 74, 'b': 1});
 
       final details = await db.transactionsDao.allDetails();
       expect(
@@ -321,7 +321,7 @@ void main() {
     expect(guessAccountType('甲銀cube卡'), AccountType.credit);
     expect(guessAccountType('悠遊卡'), AccountType.other);
     expect(guessAccountType('line pay'), AccountType.other);
-    expect(guessAccountType('老媽'), AccountType.other);
+    expect(guessAccountType('家人代管'), AccountType.other);
   });
 
   group('外幣帳戶與帳戶設定', () {
@@ -412,7 +412,7 @@ void main() {
       expect(guess('街口支付'), '電子支付');
       expect(guess('數位帳戶'), '銀行');
       expect(guess('甲銀信用卡'), '信用卡');
-      expect(guess('老媽'), '其他');
+      expect(guess('家人代管'), '其他');
     });
 
     test('撤銷時保留帳戶：帳戶和改過的設定都留著，只刪紀錄', () async {

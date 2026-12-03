@@ -41,17 +41,47 @@ class _ImportPreviewPageState extends ConsumerState<ImportPreviewPage> {
   final _importAnyway = <String>{};
   bool _running = false;
 
-  ImportPreview get _preview => widget.preview;
+  /// 改了帳戶對應之後重新算出來的預覽（階段 16）。
+  late ImportPreview _preview = widget.preview;
+  bool _remapping = false;
 
   @override
   void initState() {
     super.initState();
+    _syncAccounts();
+  }
+
+  /// 替預覽裡的每個帳戶準備輸入框；改了對應後多出來的帳戶也補上。
+  void _syncAccounts() {
     for (final a in _preview.accounts) {
+      if (_rateControllers.containsKey(a.name)) continue;
       _groups[a.name] = a.guessedGroup?.id;
       _currencies[a.name] = twd;
       _include[a.name] = true;
       _rateControllers[a.name] = TextEditingController();
       _balanceControllers[a.name] = TextEditingController();
+    }
+  }
+
+  /// 目前預覽裡的帳戶名稱（改了對應後，有些名稱已經不在了）。
+  Set<String> get _planNames => {for (final a in _preview.accounts) a.name};
+
+  Future<void> _remap(String name, AccountTarget target) async {
+    setState(() => _remapping = true);
+    try {
+      final preview = await ref
+          .read(importServiceProvider)
+          .preview(
+            _preview.parsed,
+            mapping: {..._preview.mapping, name: target},
+          );
+      if (!mounted) return;
+      setState(() {
+        _preview = preview;
+        _syncAccounts();
+      });
+    } finally {
+      if (mounted) setState(() => _remapping = false);
     }
   }
 
@@ -78,7 +108,8 @@ class _ImportPreviewPageState extends ConsumerState<ImportPreviewPage> {
     includeInTotal: _include,
     balances: {
       for (final MapEntry(:key, :value) in _balanceControllers.entries)
-        key: ?parseAmount(value.text, _currencyOf(key)),
+        if (_planNames.contains(key))
+          key: ?parseAmount(value.text, _currencyOf(key)),
     },
     duplicateKeep: _keep,
     skipKeys: {
@@ -105,6 +136,7 @@ class _ImportPreviewPageState extends ConsumerState<ImportPreviewPage> {
         children: [
           _Summary(preview: _preview, fileName: widget.fileName),
           if (_preview.parsed.problems.isNotEmpty) _problems(),
+          if (_preview.unknownAccounts.isNotEmpty) ..._mappingSection(),
           if (_preview.possibleMatches.isNotEmpty) ..._possibleMatches(),
           if (_preview.duplicates.isNotEmpty) ..._duplicates(),
           ..._categories(),
@@ -116,9 +148,85 @@ class _ImportPreviewPageState extends ConsumerState<ImportPreviewPage> {
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
           child: FilledButton(
             key: const Key('import-run'),
-            onPressed: _running || count == 0 ? null : _run,
+            onPressed: _running || _remapping || count == 0 ? null : _run,
             child: Text('匯入 ${formatMoney(count)} 筆'),
           ),
+        ),
+      ),
+    );
+  }
+
+  List<Widget> _mappingSection() {
+    final accounts = ref.watch(allAccountsProvider).value ?? const <Account>[];
+    return [
+      const Divider(),
+      _SectionTitle('帳戶對應（${_preview.unknownAccounts.length}）'),
+      const _Hint(
+        '這些帳戶名稱和你現有的帳戶都不一樣，常見的是截圖上的帳號。'
+        '是你自己的帳戶，就選要併入哪一個；轉給別人的（例如房租）選「不是我的帳戶」，'
+        '轉出會記成支出、轉進來記成收入。你的選擇會記住，下次自動對應。',
+      ),
+      for (final u in _preview.unknownAccounts) _mappingTile(u, accounts),
+    ];
+  }
+
+  Widget _mappingTile(UnknownAccount u, List<Account> accounts) {
+    final theme = Theme.of(context);
+    final current = _preview.mapping[u.name] ?? AccountTarget.newAccount;
+    final match = u.match;
+    final auto = match != null && match.target == current
+        ? switch (match.reason) {
+            MatchReason.remembered => '依之前的選擇自動對應',
+            MatchReason.accountNumber => '依帳號末碼 ${match.alias} 自動對應',
+          }
+        : null;
+    return Card(
+      key: ValueKey('map-${u.name}'),
+      margin: const EdgeInsets.fromLTRB(16, 4, 16, 4),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(u.name, style: theme.textTheme.titleMedium),
+            Text(
+              ['${formatMoney(u.entryCount)} 筆紀錄', ?auto].join('・'),
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 8),
+            DropdownButtonFormField<AccountTarget>(
+              key: ValueKey('map-target-${u.name}'),
+              initialValue: current,
+              isExpanded: true,
+              decoration: const InputDecoration(labelText: '這是', isDense: true),
+              items: [
+                const DropdownMenuItem(
+                  value: AccountTarget.newAccount,
+                  child: Text('新的帳戶（新建）'),
+                ),
+                if (u.canBeNotMine)
+                  const DropdownMenuItem(
+                    value: AccountTarget.notMine,
+                    child: Text('不是我的帳戶（記成支出、收入）'),
+                  ),
+                for (final a in accounts)
+                  DropdownMenuItem(
+                    value: AccountTarget.existing(a.id),
+                    child: Text(
+                      '我的「${a.name}」${a.isArchived ? '（已封存）' : ''}',
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+              ],
+              onChanged: _remapping
+                  ? null
+                  : (target) {
+                      if (target != null && target != current) {
+                        _remap(u.name, target);
+                      }
+                    },
+            ),
+          ],
         ),
       ),
     );
@@ -452,6 +560,7 @@ class _ImportPreviewPageState extends ConsumerState<ImportPreviewPage> {
   bool _validate() {
     _errors.clear();
     for (final MapEntry(:key, :value) in _balanceControllers.entries) {
+      if (!_planNames.contains(key)) continue;
       final t = value.text.trim();
       final code = _currencyOf(key);
       if (t.isNotEmpty && parseAmount(t, code) == null) {
@@ -547,10 +656,16 @@ class _Summary extends StatelessWidget {
     final entries = preview.entries;
     final lines = [
       '格式：${importSourceLabel(parsed.source)}',
-      '期間：${entries.first.date} ～ ${entries.last.date}',
+      if (entries.isEmpty)
+        '沒有要匯入的紀錄'
+      else
+        '期間：${entries.first.date} ～ ${entries.last.date}',
       '支出 ${formatMoney(preview.count(TransactionType.expense))} 筆、'
           '收入 ${formatMoney(preview.count(TransactionType.income))} 筆、'
           '轉帳 ${formatMoney(preview.count(TransactionType.transfer))} 筆',
+      if (preview.skippedByMapping > 0)
+        '轉出、轉入對應到同一個帳戶，或兩邊都不是你的帳戶：'
+            '${formatMoney(preview.skippedByMapping)} 筆不匯入',
       if (preview.alreadyImported > 0)
         '之前已經匯入過 ${formatMoney(preview.alreadyImported)} 筆，這次略過',
       if (parsed.zeroFeeRows > 0)

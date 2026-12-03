@@ -4,7 +4,11 @@ import 'package:drift/drift.dart';
 
 import '../../core/currency.dart';
 import '../database.dart';
+import 'account_matching.dart';
+import 'ai_prompt.dart';
 import 'import_parser.dart';
+
+export 'account_matching.dart';
 
 /// 匯入的第二步：把解析好的資料對應到資料庫，然後寫入或撤銷。
 ///
@@ -20,7 +24,74 @@ class ImportService {
   static const newCategoryIcon = 'more_horiz';
   static const newCategoryColor = 0xFF757575;
 
-  Future<ImportPreview> preview(ParsedImport parsed) async {
+  /// [mapping]：檔案裡不認識的帳戶名稱要對應到哪裡（預覽頁的選擇）。
+  /// 沒有指定的名稱依別名自動對應（[matchAlias]），對不上的新建。
+  Future<ImportPreview> preview(
+    ParsedImport parsed, {
+    Map<String, AccountTarget> mapping = const {},
+  }) async {
+    final accounts = await db.select(db.accounts).get();
+    final accountByName = {for (final a in accounts) a.name: a};
+    final accountById = {for (final a in accounts) a.id: a};
+    final categories = await db.select(db.categories).get();
+
+    // 不認識的帳戶名稱：決定每一個對應到哪裡，再把紀錄改寫成對應後的樣子。
+    final aliases = await db.accountAliasesDao.all();
+    final unknown = <String, List<ImportEntry>>{};
+    for (final e in parsed.entries) {
+      for (final name in [e.account, ?e.toAccount]) {
+        if (!accountByName.containsKey(name)) {
+          unknown.putIfAbsent(name, () => []).add(e);
+        }
+      }
+    }
+    final unknownAccounts = <UnknownAccount>[];
+    final effective = <String, AccountTarget>{};
+    for (final MapEntry(key: name, value: list) in unknown.entries) {
+      final canBeNotMine = list.every(
+        (e) => e.type == TransactionType.transfer,
+      );
+      final match = matchAlias(name, aliases, accountById.keys.toSet());
+      var target = mapping[name] ?? match?.target ?? AccountTarget.newAccount;
+      if (target.isNotMine && !canBeNotMine) target = AccountTarget.newAccount;
+      if (target.accountId != null &&
+          !accountById.containsKey(target.accountId)) {
+        target = AccountTarget.newAccount;
+      }
+      effective[name] = target;
+      unknownAccounts.add(
+        UnknownAccount(
+          name: name,
+          entryCount: list.length,
+          canBeNotMine: canBeNotMine,
+          match: match,
+        ),
+      );
+    }
+    final visible = categories.where((c) => !c.isHidden).toList();
+    final rewritten = <ImportEntry>[];
+    var skippedByMapping = 0;
+    for (final e in parsed.entries) {
+      final r = _applyMapping(
+        e,
+        effective,
+        accountById,
+        expenseCategory: fallbackExpenseCategory([
+          for (final c in visible)
+            if (c.type == CategoryType.expense) c,
+        ]),
+        incomeCategory: refundIncomeCategory([
+          for (final c in visible)
+            if (c.type == CategoryType.income) c,
+        ]),
+      );
+      if (r == null) {
+        skippedByMapping++;
+      } else {
+        rewritten.add(r);
+      }
+    }
+
     final existingKeys = {
       for (final row
           in await db
@@ -31,12 +102,10 @@ class ImportService {
         row.read<String>('import_key'),
     };
     final fresh = [
-      for (final e in parsed.entries)
+      for (final e in rewritten)
         if (!existingKeys.contains(e.key)) e,
     ];
 
-    final accounts = await db.select(db.accounts).get();
-    final accountByName = {for (final a in accounts) a.name: a};
     final accountGroups = await db.accountGroupsDao.all();
     final names = <String, AccountPlan>{};
     for (final e in fresh) {
@@ -54,7 +123,6 @@ class ImportService {
       }
     }
 
-    final categories = await db.select(db.categories).get();
     final subcategories = await db.select(db.subcategories).get();
     final newCategories = <(CategoryType, String)>{};
     final newSubcategories = <(CategoryType, String, String)>{};
@@ -85,7 +153,7 @@ class ImportService {
     return ImportPreview(
       parsed: parsed,
       entries: fresh,
-      alreadyImported: parsed.entries.length - fresh.length,
+      alreadyImported: rewritten.length - fresh.length,
       accounts: names.values.toList(),
       newCategories: newCategories.toList(),
       newSubcategories: newSubcategories.toList(),
@@ -94,6 +162,90 @@ class ImportService {
           if (g.length > 1) g,
       ],
       possibleMatches: possibleMatches,
+      unknownAccounts: unknownAccounts,
+      mapping: effective,
+      skippedByMapping: skippedByMapping,
+    );
+  }
+
+  /// 依對應改寫一筆紀錄；不能匯入的回傳 null：
+  /// - 轉出、轉入兩邊都「不是我的帳戶」
+  /// - 兩邊對應到同一個帳戶（自己轉給自己）
+  ///
+  /// 指紋不變：同一份資料再匯入一次，照樣認得出已經匯入過。
+  static ImportEntry? _applyMapping(
+    ImportEntry e,
+    Map<String, AccountTarget> mapping,
+    Map<int, Account> accountById, {
+    required String expenseCategory,
+    required String incomeCategory,
+  }) {
+    AccountTarget target(String name) =>
+        mapping[name] ?? AccountTarget.newAccount;
+    String rename(String name) => switch (target(name).accountId) {
+      final id? => accountById[id]!.name,
+      null => name,
+    };
+    String withParty(String party) =>
+        e.note.isEmpty ? '對方：$party' : '${e.note}（對方：$party）';
+    ImportEntry copy({
+      required TransactionType type,
+      required String account,
+      String? toAccount,
+      String? category,
+      String? note,
+      double? foreignAmount,
+    }) => ImportEntry(
+      type: type,
+      date: e.date,
+      amount: e.amount,
+      account: account,
+      toAccount: toAccount,
+      category: category,
+      subcategory: type == TransactionType.transfer ? null : e.subcategory,
+      note: note ?? e.note,
+      rows: e.rows,
+      foreignAmount: foreignAmount ?? e.foreignAmount,
+      toForeignAmount: toAccount == null ? null : e.toForeignAmount,
+      contentKey: e.contentKey,
+      key: e.key,
+    );
+
+    if (e.type != TransactionType.transfer) {
+      if (target(e.account).isNotMine) return e;
+      return copy(
+        type: e.type,
+        account: rename(e.account),
+        category: e.category,
+      );
+    }
+    final from = target(e.account);
+    final to = target(e.toAccount!);
+    if (from.isNotMine && to.isNotMine) return null;
+    if (to.isNotMine) {
+      return copy(
+        type: TransactionType.expense,
+        account: rename(e.account),
+        category: expenseCategory,
+        note: withParty(e.toAccount!),
+      );
+    }
+    if (from.isNotMine) {
+      return copy(
+        type: TransactionType.income,
+        account: rename(e.toAccount!),
+        category: incomeCategory,
+        note: withParty(e.account),
+        foreignAmount: e.toForeignAmount ?? e.foreignAmount,
+      );
+    }
+    final account = rename(e.account);
+    final toAccount = rename(e.toAccount!);
+    if (account == toAccount) return null;
+    return copy(
+      type: TransactionType.transfer,
+      account: account,
+      toAccount: toAccount,
     );
   }
 
@@ -343,6 +495,13 @@ class ImportService {
 
       await (db.update(db.importBatches)..where((b) => b.id.equals(batchId)))
           .write(ImportBatchesCompanion(undoData: Value(undo.encode())));
+
+      // 記住這次的對應，下次匯入同一個帳號時自動對上。撤銷匯入時不會忘記。
+      for (final MapEntry(key: name, value: target)
+          in preview.mapping.entries) {
+        if (target.isNew || name.trim().length > 40) continue;
+        await db.accountAliasesDao.remember(name, target.accountId);
+      }
 
       return ImportResult(
         batchId: batchId,
@@ -596,9 +755,22 @@ class ImportPreview {
     required this.newSubcategories,
     required this.duplicates,
     this.possibleMatches = const {},
+    this.unknownAccounts = const [],
+    this.mapping = const {},
+    this.skippedByMapping = 0,
   });
 
   final ParsedImport parsed;
+
+  /// 檔案裡和現有帳戶名稱都不一樣的帳戶名稱（依第一次出現的順序）。
+  final List<UnknownAccount> unknownAccounts;
+
+  /// 每個不認識的名稱實際對應到哪裡（使用者的選擇，或自動對應）。
+  /// [entries] 已經照這個改寫過。
+  final Map<String, AccountTarget> mapping;
+
+  /// 依對應改寫後不能匯入的筆數：兩邊都不是我的帳戶，或兩邊對應到同一個帳戶。
+  final int skippedByMapping;
 
   /// 還沒匯入過的紀錄。
   final List<ImportEntry> entries;

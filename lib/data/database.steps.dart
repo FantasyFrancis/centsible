@@ -1402,11 +1402,277 @@ i1.GeneratedColumn<int> _column_44(String aliasedName) =>
       $customConstraints:
           'NULL REFERENCES recurring_rules(id)ON DELETE SET NULL',
     );
+
+final class Schema6 extends i0.VersionedSchema {
+  Schema6({required super.database}) : super(version: 6);
+  @override
+  late final List<i1.DatabaseSchemaEntity> entities = [
+    accountGroups,
+    accounts,
+    categories,
+    subcategories,
+    importBatches,
+    recurringRules,
+    transactions,
+    transactionsSubcategoryInsert,
+    transactionsSubcategoryUpdate,
+    transactionsToAmountInsert,
+    transactionsToAmountUpdate,
+    accountAliases,
+    budgets,
+    transactionsOccurredOn,
+    transactionsAccount,
+    transactionsCategory,
+    transactionsImportBatch,
+    transactionsImportKey,
+    budgetsCategoryUnique,
+    budgetsTotalUnique,
+  ];
+  late final Shape7 accountGroups = Shape7(
+    source: i0.VersionedTable(
+      entityName: 'account_groups',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_27, _column_7, _column_4, _column_28],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape8 accounts = Shape8(
+    source: i0.VersionedTable(
+      entityName: 'accounts',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_2,
+        _column_3,
+        _column_4,
+        _column_5,
+        _column_6,
+        _column_29,
+        _column_30,
+        _column_31,
+        _column_32,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape1 categories = Shape1(
+    source: i0.VersionedTable(
+      entityName: 'categories',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_2,
+        _column_7,
+        _column_8,
+        _column_4,
+        _column_9,
+        _column_10,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape2 subcategories = Shape2(
+    source: i0.VersionedTable(
+      entityName: 'subcategories',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: ['UNIQUE(category_id, name)'],
+      columns: [_column_0, _column_11, _column_1, _column_4, _column_10],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape5 importBatches = Shape5(
+    source: i0.VersionedTable(
+      entityName: 'import_batches',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_20,
+        _column_21,
+        _column_22,
+        _column_23,
+        _column_24,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape10 recurringRules = Shape10(
+    source: i0.VersionedTable(
+      entityName: 'recurring_rules',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [
+        _column_0,
+        _column_1,
+        _column_2,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_33,
+        _column_15,
+        _column_16,
+        _column_18,
+        _column_34,
+        _column_35,
+        _column_36,
+        _column_37,
+        _column_38,
+        _column_39,
+        _column_40,
+        _column_41,
+        _column_42,
+        _column_43,
+        _column_6,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape11 transactions = Shape11(
+    source: i0.VersionedTable(
+      entityName: 'transactions',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [
+        'CHECK((type = \'transfer\' AND to_account_id IS NOT NULL AND to_account_id <> account_id AND category_id IS NULL)OR(type <> \'transfer\' AND to_account_id IS NULL AND category_id IS NOT NULL))',
+      ],
+      columns: [
+        _column_0,
+        _column_2,
+        _column_12,
+        _column_13,
+        _column_14,
+        _column_15,
+        _column_16,
+        _column_33,
+        _column_17,
+        _column_18,
+        _column_6,
+        _column_19,
+        _column_25,
+        _column_26,
+        _column_44,
+      ],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Trigger transactionsSubcategoryInsert = i1.Trigger(
+    'CREATE TRIGGER transactions_subcategory_insert BEFORE INSERT ON transactions WHEN NEW.subcategory_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM subcategories WHERE id = NEW.subcategory_id AND category_id = NEW.category_id) BEGIN SELECT RAISE (ABORT, \'subcategory does not belong to category\');END',
+    'transactions_subcategory_insert',
+  );
+  final i1.Trigger transactionsSubcategoryUpdate = i1.Trigger(
+    'CREATE TRIGGER transactions_subcategory_update BEFORE UPDATE OF category_id, subcategory_id ON transactions WHEN NEW.subcategory_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM subcategories WHERE id = NEW.subcategory_id AND category_id = NEW.category_id) BEGIN SELECT RAISE (ABORT, \'subcategory does not belong to category\');END',
+    'transactions_subcategory_update',
+  );
+  final i1.Trigger transactionsToAmountInsert = i1.Trigger(
+    'CREATE TRIGGER transactions_to_amount_insert BEFORE INSERT ON transactions WHEN NEW.to_amount IS NOT NULL AND(NEW.type <> \'transfer\' OR NEW.to_amount <= 0)BEGIN SELECT RAISE (ABORT, \'invalid to_amount\');END',
+    'transactions_to_amount_insert',
+  );
+  final i1.Trigger transactionsToAmountUpdate = i1.Trigger(
+    'CREATE TRIGGER transactions_to_amount_update BEFORE UPDATE OF type, to_amount ON transactions WHEN NEW.to_amount IS NOT NULL AND(NEW.type <> \'transfer\' OR NEW.to_amount <= 0)BEGIN SELECT RAISE (ABORT, \'invalid to_amount\');END',
+    'transactions_to_amount_update',
+  );
+  late final Shape12 accountAliases = Shape12(
+    source: i0.VersionedTable(
+      entityName: 'account_aliases',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_45, _column_46],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  late final Shape4 budgets = Shape4(
+    source: i0.VersionedTable(
+      entityName: 'budgets',
+      withoutRowId: false,
+      isStrict: false,
+      tableConstraints: [],
+      columns: [_column_0, _column_15, _column_12],
+      attachedDatabase: database,
+    ),
+    alias: null,
+  );
+  final i1.Index transactionsOccurredOn = i1.Index(
+    'transactions_occurred_on',
+    'CREATE INDEX transactions_occurred_on ON transactions (occurred_on)',
+  );
+  final i1.Index transactionsAccount = i1.Index(
+    'transactions_account',
+    'CREATE INDEX transactions_account ON transactions (account_id)',
+  );
+  final i1.Index transactionsCategory = i1.Index(
+    'transactions_category',
+    'CREATE INDEX transactions_category ON transactions (category_id)',
+  );
+  final i1.Index transactionsImportBatch = i1.Index(
+    'transactions_import_batch',
+    'CREATE INDEX transactions_import_batch ON transactions (import_batch_id)',
+  );
+  final i1.Index transactionsImportKey = i1.Index(
+    'transactions_import_key',
+    'CREATE UNIQUE INDEX transactions_import_key ON transactions (import_key) WHERE import_key IS NOT NULL',
+  );
+  final i1.Index budgetsCategoryUnique = i1.Index(
+    'budgets_category_unique',
+    'CREATE UNIQUE INDEX budgets_category_unique ON budgets (category_id) WHERE category_id IS NOT NULL',
+  );
+  final i1.Index budgetsTotalUnique = i1.Index(
+    'budgets_total_unique',
+    'CREATE UNIQUE INDEX budgets_total_unique ON budgets ((category_id IS NULL)) WHERE category_id IS NULL',
+  );
+}
+
+class Shape12 extends i0.VersionedTable {
+  Shape12({required super.source, required super.alias}) : super.aliased();
+  i1.GeneratedColumn<int> get id =>
+      columnsByName['id']! as i1.GeneratedColumn<int>;
+  i1.GeneratedColumn<String> get alias =>
+      columnsByName['alias']! as i1.GeneratedColumn<String>;
+  i1.GeneratedColumn<int> get accountId =>
+      columnsByName['account_id']! as i1.GeneratedColumn<int>;
+}
+
+i1.GeneratedColumn<String> _column_45(String aliasedName) =>
+    i1.GeneratedColumn<String>(
+      'alias',
+      aliasedName,
+      false,
+      type: i1.DriftSqlType.string,
+      $customConstraints: 'NOT NULL UNIQUE',
+    );
+i1.GeneratedColumn<int> _column_46(String aliasedName) =>
+    i1.GeneratedColumn<int>(
+      'account_id',
+      aliasedName,
+      true,
+      type: i1.DriftSqlType.int,
+      $customConstraints: 'NULL REFERENCES accounts(id)ON DELETE CASCADE',
+    );
 i0.MigrationStepWithVersion migrationSteps({
   required Future<void> Function(i1.Migrator m, Schema2 schema) from1To2,
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
+  required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
 }) {
   return (currentVersion, database) async {
     switch (currentVersion) {
@@ -1430,6 +1696,11 @@ i0.MigrationStepWithVersion migrationSteps({
         final migrator = i1.Migrator(database, schema);
         await from4To5(migrator, schema);
         return 5;
+      case 5:
+        final schema = Schema6(database: database);
+        final migrator = i1.Migrator(database, schema);
+        await from5To6(migrator, schema);
+        return 6;
       default:
         throw ArgumentError.value('Unknown migration from $currentVersion');
     }
@@ -1441,11 +1712,13 @@ i1.OnUpgrade stepByStep({
   required Future<void> Function(i1.Migrator m, Schema3 schema) from2To3,
   required Future<void> Function(i1.Migrator m, Schema4 schema) from3To4,
   required Future<void> Function(i1.Migrator m, Schema5 schema) from4To5,
+  required Future<void> Function(i1.Migrator m, Schema6 schema) from5To6,
 }) => i0.VersionedSchema.stepByStepHelper(
   step: migrationSteps(
     from1To2: from1To2,
     from2To3: from2To3,
     from3To4: from3To4,
     from4To5: from4To5,
+    from5To6: from5To6,
   ),
 );

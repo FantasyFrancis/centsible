@@ -223,6 +223,9 @@ void main() {
     });
     await openAccountsTab(tester);
     await tester.tap(find.widgetWithText(ListTile, '現金'));
+    await pumpUntilFound(tester, find.byKey(const Key('edit-account')));
+    await pumpUntilSettled(tester);
+    await tester.tap(find.byKey(const Key('edit-account')));
     await pumpUntilFound(tester, find.text('已有紀錄或固定收支的帳戶不能改幣別'));
   });
 

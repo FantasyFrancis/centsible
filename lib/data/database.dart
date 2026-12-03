@@ -2,6 +2,7 @@ import 'package:drift/drift.dart';
 import 'package:drift_flutter/drift_flutter.dart';
 import 'package:path_provider/path_provider.dart';
 
+import 'daos/account_aliases_dao.dart';
 import 'daos/account_groups_dao.dart';
 import 'daos/accounts_dao.dart';
 import 'daos/budgets_dao.dart';
@@ -21,6 +22,7 @@ part 'database.g.dart';
   tables: [
     AccountGroups,
     Accounts,
+    AccountAliases,
     Categories,
     Subcategories,
     ImportBatches,
@@ -29,6 +31,7 @@ part 'database.g.dart';
     Budgets,
   ],
   daos: [
+    AccountAliasesDao,
     AccountGroupsDao,
     AccountsDao,
     CategoriesDao,
@@ -61,7 +64,7 @@ class AppDatabase extends _$AppDatabase {
   static const applicationId = 0x584A5A42;
 
   /// 每次改資料表結構都要把這個數字加 1，並在 onUpgrade 寫遷移。
-  static const currentSchemaVersion = 5;
+  static const currentSchemaVersion = 6;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -118,6 +121,10 @@ class AppDatabase extends _$AppDatabase {
       from4To5: (m, schema) async {
         await m.createTable(schema.recurringRules);
         await m.addColumn(schema.transactions, schema.transactions.recurringId);
+      },
+      // 1.1.0：帳戶的別名（帳號末碼、匯入時記住的對應）。
+      from5To6: (m, schema) async {
+        await m.createTable(schema.accountAliases);
       },
     ),
     beforeOpen: (details) async {

@@ -33,7 +33,11 @@ void main() {
   }
 
   Future<void> openEditAccountForm(WidgetTester tester, String name) async {
+    // 點帳戶先進帳戶明細（階段 16），再按右上角的編輯。
     await tester.tap(find.widgetWithText(ListTile, name));
+    await pumpUntilFound(tester, find.byKey(const Key('edit-account')));
+    await pumpUntilSettled(tester);
+    await tester.tap(find.byKey(const Key('edit-account')));
     await pumpUntilFound(tester, find.text('編輯帳戶'));
     await pumpUntilSettled(tester);
   }
@@ -47,6 +51,11 @@ void main() {
   Future<void> waitFormClosed(WidgetTester tester) async {
     await pumpUntilGone(tester, find.byType(AccountFormPage));
     await pumpUntilSettled(tester);
+    // 從帳戶明細開的表單：關閉後回到明細頁（刪除帳戶時明細頁自己會關），再回帳戶頁。
+    if (find.byKey(const Key('edit-account')).evaluate().isNotEmpty) {
+      await tester.tap(find.byType(BackButton));
+      await pumpUntilSettled(tester);
+    }
   }
 
   testWidgets('新增帳戶後出現在清單，總資產也更新', (tester) async {

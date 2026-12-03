@@ -27,6 +27,15 @@ final accountBalancesProvider = StreamProvider<List<AccountWithBalance>>((ref) {
       .watchBalances(includeArchived: true);
 });
 
+/// 某個帳戶的所有紀錄，從最舊排到最新（帳戶明細頁，階段 16）。
+final accountEntriesProvider =
+    StreamProvider.family<List<TransactionDetails>, int>((ref, accountId) {
+      return ref
+          .watch(databaseProvider)
+          .transactionsDao
+          .watchAccountDetails(accountId);
+    });
+
 /// 包含已封存的所有帳戶。編輯舊紀錄時，它的帳戶可能已經封存，仍然要能顯示。
 final allAccountsProvider = StreamProvider<List<Account>>((ref) {
   return ref
@@ -131,6 +140,11 @@ final subcategoriesProvider = StreamProvider<Map<int, List<Subcategory>>>((
   ref,
 ) {
   return ref.watch(databaseProvider).subcategoriesDao.watchAllGrouped();
+});
+
+/// 帳戶的別名（帳號末碼、匯入時記住的對應），階段 16。
+final accountAliasesProvider = StreamProvider<List<AccountAlias>>((ref) {
+  return ref.watch(databaseProvider).accountAliasesDao.watchAll();
 });
 
 /// 所有帳戶群組，依順序排列。

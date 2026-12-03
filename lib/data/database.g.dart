@@ -4415,6 +4415,263 @@ class TransactionsCompanion extends UpdateCompanion<TransactionEntry> {
   }
 }
 
+class $AccountAliasesTable extends AccountAliases
+    with TableInfo<$AccountAliasesTable, AccountAlias> {
+  @override
+  final GeneratedDatabase attachedDatabase;
+  final String? _alias;
+  $AccountAliasesTable(this.attachedDatabase, [this._alias]);
+  static const VerificationMeta _idMeta = const VerificationMeta('id');
+  @override
+  late final GeneratedColumn<int> id = GeneratedColumn<int>(
+    'id',
+    aliasedName,
+    false,
+    hasAutoIncrement: true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'PRIMARY KEY AUTOINCREMENT',
+    ),
+  );
+  static const VerificationMeta _aliasMeta = const VerificationMeta('alias');
+  @override
+  late final GeneratedColumn<String> alias = GeneratedColumn<String>(
+    'alias',
+    aliasedName,
+    false,
+    additionalChecks: GeneratedColumn.checkTextLength(
+      minTextLength: 1,
+      maxTextLength: 40,
+    ),
+    type: DriftSqlType.string,
+    requiredDuringInsert: true,
+    defaultConstraints: GeneratedColumn.constraintIsAlways('UNIQUE'),
+  );
+  static const VerificationMeta _accountIdMeta = const VerificationMeta(
+    'accountId',
+  );
+  @override
+  late final GeneratedColumn<int> accountId = GeneratedColumn<int>(
+    'account_id',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultConstraints: GeneratedColumn.constraintIsAlways(
+      'REFERENCES accounts (id) ON DELETE CASCADE',
+    ),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [id, alias, accountId];
+  @override
+  String get aliasedName => _alias ?? actualTableName;
+  @override
+  String get actualTableName => $name;
+  static const String $name = 'account_aliases';
+  @override
+  VerificationContext validateIntegrity(
+    Insertable<AccountAlias> instance, {
+    bool isInserting = false,
+  }) {
+    final context = VerificationContext();
+    final data = instance.toColumns(true);
+    if (data.containsKey('id')) {
+      context.handle(_idMeta, id.isAcceptableOrUnknown(data['id']!, _idMeta));
+    }
+    if (data.containsKey('alias')) {
+      context.handle(
+        _aliasMeta,
+        alias.isAcceptableOrUnknown(data['alias']!, _aliasMeta),
+      );
+    } else if (isInserting) {
+      context.missing(_aliasMeta);
+    }
+    if (data.containsKey('account_id')) {
+      context.handle(
+        _accountIdMeta,
+        accountId.isAcceptableOrUnknown(data['account_id']!, _accountIdMeta),
+      );
+    }
+    return context;
+  }
+
+  @override
+  Set<GeneratedColumn> get $primaryKey => {id};
+  @override
+  AccountAlias map(Map<String, dynamic> data, {String? tablePrefix}) {
+    final effectivePrefix = tablePrefix != null ? '$tablePrefix.' : '';
+    return AccountAlias(
+      id: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}id'],
+      )!,
+      alias: attachedDatabase.typeMapping.read(
+        DriftSqlType.string,
+        data['${effectivePrefix}alias'],
+      )!,
+      accountId: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}account_id'],
+      ),
+    );
+  }
+
+  @override
+  $AccountAliasesTable createAlias(String alias) {
+    return $AccountAliasesTable(attachedDatabase, alias);
+  }
+}
+
+class AccountAlias extends DataClass implements Insertable<AccountAlias> {
+  final int id;
+  final String alias;
+  final int? accountId;
+  const AccountAlias({required this.id, required this.alias, this.accountId});
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    map['id'] = Variable<int>(id);
+    map['alias'] = Variable<String>(alias);
+    if (!nullToAbsent || accountId != null) {
+      map['account_id'] = Variable<int>(accountId);
+    }
+    return map;
+  }
+
+  AccountAliasesCompanion toCompanion(bool nullToAbsent) {
+    return AccountAliasesCompanion(
+      id: Value(id),
+      alias: Value(alias),
+      accountId: accountId == null && nullToAbsent
+          ? const Value.absent()
+          : Value(accountId),
+    );
+  }
+
+  factory AccountAlias.fromJson(
+    Map<String, dynamic> json, {
+    ValueSerializer? serializer,
+  }) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return AccountAlias(
+      id: serializer.fromJson<int>(json['id']),
+      alias: serializer.fromJson<String>(json['alias']),
+      accountId: serializer.fromJson<int?>(json['accountId']),
+    );
+  }
+  @override
+  Map<String, dynamic> toJson({ValueSerializer? serializer}) {
+    serializer ??= driftRuntimeOptions.defaultSerializer;
+    return <String, dynamic>{
+      'id': serializer.toJson<int>(id),
+      'alias': serializer.toJson<String>(alias),
+      'accountId': serializer.toJson<int?>(accountId),
+    };
+  }
+
+  AccountAlias copyWith({
+    int? id,
+    String? alias,
+    Value<int?> accountId = const Value.absent(),
+  }) => AccountAlias(
+    id: id ?? this.id,
+    alias: alias ?? this.alias,
+    accountId: accountId.present ? accountId.value : this.accountId,
+  );
+  AccountAlias copyWithCompanion(AccountAliasesCompanion data) {
+    return AccountAlias(
+      id: data.id.present ? data.id.value : this.id,
+      alias: data.alias.present ? data.alias.value : this.alias,
+      accountId: data.accountId.present ? data.accountId.value : this.accountId,
+    );
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountAlias(')
+          ..write('id: $id, ')
+          ..write('alias: $alias, ')
+          ..write('accountId: $accountId')
+          ..write(')'))
+        .toString();
+  }
+
+  @override
+  int get hashCode => Object.hash(id, alias, accountId);
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      (other is AccountAlias &&
+          other.id == this.id &&
+          other.alias == this.alias &&
+          other.accountId == this.accountId);
+}
+
+class AccountAliasesCompanion extends UpdateCompanion<AccountAlias> {
+  final Value<int> id;
+  final Value<String> alias;
+  final Value<int?> accountId;
+  const AccountAliasesCompanion({
+    this.id = const Value.absent(),
+    this.alias = const Value.absent(),
+    this.accountId = const Value.absent(),
+  });
+  AccountAliasesCompanion.insert({
+    this.id = const Value.absent(),
+    required String alias,
+    this.accountId = const Value.absent(),
+  }) : alias = Value(alias);
+  static Insertable<AccountAlias> custom({
+    Expression<int>? id,
+    Expression<String>? alias,
+    Expression<int>? accountId,
+  }) {
+    return RawValuesInsertable({
+      if (id != null) 'id': id,
+      if (alias != null) 'alias': alias,
+      if (accountId != null) 'account_id': accountId,
+    });
+  }
+
+  AccountAliasesCompanion copyWith({
+    Value<int>? id,
+    Value<String>? alias,
+    Value<int?>? accountId,
+  }) {
+    return AccountAliasesCompanion(
+      id: id ?? this.id,
+      alias: alias ?? this.alias,
+      accountId: accountId ?? this.accountId,
+    );
+  }
+
+  @override
+  Map<String, Expression> toColumns(bool nullToAbsent) {
+    final map = <String, Expression>{};
+    if (id.present) {
+      map['id'] = Variable<int>(id.value);
+    }
+    if (alias.present) {
+      map['alias'] = Variable<String>(alias.value);
+    }
+    if (accountId.present) {
+      map['account_id'] = Variable<int>(accountId.value);
+    }
+    return map;
+  }
+
+  @override
+  String toString() {
+    return (StringBuffer('AccountAliasesCompanion(')
+          ..write('id: $id, ')
+          ..write('alias: $alias, ')
+          ..write('accountId: $accountId')
+          ..write(')'))
+        .toString();
+  }
+}
+
 class $BudgetsTable extends Budgets with TableInfo<$BudgetsTable, Budget> {
   @override
   final GeneratedDatabase attachedDatabase;
@@ -4695,6 +4952,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     'CREATE TRIGGER transactions_to_amount_update BEFORE UPDATE OF type, to_amount ON transactions WHEN NEW.to_amount IS NOT NULL AND(NEW.type <> \'transfer\' OR NEW.to_amount <= 0)BEGIN SELECT RAISE (ABORT, \'invalid to_amount\');END',
     'transactions_to_amount_update',
   );
+  late final $AccountAliasesTable accountAliases = $AccountAliasesTable(this);
   late final $BudgetsTable budgets = $BudgetsTable(this);
   late final Index transactionsOccurredOn = Index(
     'transactions_occurred_on',
@@ -4723,6 +4981,9 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   late final Index budgetsTotalUnique = Index(
     'budgets_total_unique',
     'CREATE UNIQUE INDEX budgets_total_unique ON budgets ((category_id IS NULL)) WHERE category_id IS NULL',
+  );
+  late final AccountAliasesDao accountAliasesDao = AccountAliasesDao(
+    this as AppDatabase,
   );
   late final AccountGroupsDao accountGroupsDao = AccountGroupsDao(
     this as AppDatabase,
@@ -4753,6 +5014,7 @@ abstract class _$AppDatabase extends GeneratedDatabase {
     transactionsSubcategoryUpdate,
     transactionsToAmountInsert,
     transactionsToAmountUpdate,
+    accountAliases,
     budgets,
     transactionsOccurredOn,
     transactionsAccount,
@@ -4798,6 +5060,13 @@ abstract class _$AppDatabase extends GeneratedDatabase {
         limitUpdateKind: UpdateKind.update,
       ),
       result: [],
+    ),
+    WritePropagation(
+      on: TableUpdateQuery.onTableName(
+        'accounts',
+        limitUpdateKind: UpdateKind.delete,
+      ),
+      result: [TableUpdate('account_aliases', kind: UpdateKind.delete)],
     ),
   ]);
 }
@@ -5192,6 +5461,24 @@ final class $$AccountsTableReferences
       manager.$state.copyWith(prefetchedData: cache),
     );
   }
+
+  static MultiTypedResultKey<$AccountAliasesTable, List<AccountAlias>>
+  _accountAliasesRefsTable(_$AppDatabase db) => MultiTypedResultKey.fromTable(
+    db.accountAliases,
+    aliasName: 'accounts__id__account_aliases__account_id',
+  );
+
+  $$AccountAliasesTableProcessedTableManager get accountAliasesRefs {
+    final manager = $$AccountAliasesTableTableManager(
+      $_db,
+      $_db.accountAliases,
+    ).filter((f) => f.accountId.id.sqlEquals($_itemColumn<int>('id')!));
+
+    final cache = $_typedResult.readTableOrNull(_accountAliasesRefsTable($_db));
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: cache),
+    );
+  }
 }
 
 class $$AccountsTableFilterComposer
@@ -5318,6 +5605,31 @@ class $$AccountsTableFilterComposer
           }) => $$TransactionsTableFilterComposer(
             $db: $db,
             $table: $db.transactions,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
+
+  Expression<bool> accountAliasesRefs(
+    Expression<bool> Function($$AccountAliasesTableFilterComposer f) f,
+  ) {
+    final $$AccountAliasesTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.accountAliases,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountAliasesTableFilterComposer(
+            $db: $db,
+            $table: $db.accountAliases,
             $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
             joinBuilder: joinBuilder,
             $removeJoinBuilderFromRootComposer:
@@ -5530,6 +5842,31 @@ class $$AccountsTableAnnotationComposer
     );
     return f(composer);
   }
+
+  Expression<T> accountAliasesRefs<T extends Object>(
+    Expression<T> Function($$AccountAliasesTableAnnotationComposer a) f,
+  ) {
+    final $$AccountAliasesTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.id,
+      referencedTable: $db.accountAliases,
+      getReferencedColumn: (t) => t.accountId,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountAliasesTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accountAliases,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return f(composer);
+  }
 }
 
 class $$AccountsTableTableManager
@@ -5549,6 +5886,7 @@ class $$AccountsTableTableManager
             bool groupId,
             bool outgoingTransactions,
             bool incomingTransfers,
+            bool accountAliasesRefs,
           })
         > {
   $$AccountsTableTableManager(_$AppDatabase db, $AccountsTable table)
@@ -5627,12 +5965,14 @@ class $$AccountsTableTableManager
                 groupId = false,
                 outgoingTransactions = false,
                 incomingTransfers = false,
+                accountAliasesRefs = false,
               }) {
                 return PrefetchHooks(
                   db: db,
                   explicitlyWatchedTables: [
                     if (outgoingTransactions) db.transactions,
                     if (incomingTransfers) db.transactions,
+                    if (accountAliasesRefs) db.accountAliases,
                   ],
                   addJoins:
                       <
@@ -5706,6 +6046,26 @@ class $$AccountsTableTableManager
                           referencedColumn: 'to_account_id',
                           typedResults: items,
                         ),
+                      if (accountAliasesRefs)
+                        await $_getPrefetchedDataByColumns<
+                          Account,
+                          $AccountsTable,
+                          AccountAlias,
+                          $AccountAliasesTable
+                        >(
+                          currentTable: table,
+                          referencedTable: $$AccountsTableReferences
+                              ._accountAliasesRefsTable(db),
+                          managerFromTypedResult: (p0) =>
+                              $$AccountsTableReferences(
+                                db,
+                                table,
+                                p0,
+                              ).accountAliasesRefs,
+                          currentColumn: 'id',
+                          referencedColumn: 'account_id',
+                          typedResults: items,
+                        ),
                     ];
                   },
                 );
@@ -5730,6 +6090,7 @@ typedef $$AccountsTableProcessedTableManager =
         bool groupId,
         bool outgoingTransactions,
         bool incomingTransfers,
+        bool accountAliasesRefs,
       })
     >;
 typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
@@ -9134,6 +9495,283 @@ typedef $$TransactionsTableProcessedTableManager =
         bool recurringId,
       })
     >;
+typedef $$AccountAliasesTableCreateCompanionBuilder =
+    AccountAliasesCompanion Function({
+      Value<int> id,
+      required String alias,
+      Value<int?> accountId,
+    });
+typedef $$AccountAliasesTableUpdateCompanionBuilder =
+    AccountAliasesCompanion Function({
+      Value<int> id,
+      Value<String> alias,
+      Value<int?> accountId,
+    });
+
+final class $$AccountAliasesTableReferences
+    extends BaseReferences<_$AppDatabase, $AccountAliasesTable, AccountAlias> {
+  $$AccountAliasesTableReferences(
+    super.$_db,
+    super.$_table,
+    super.$_typedResult,
+  );
+
+  static $AccountsTable _accountIdTable(_$AppDatabase db) =>
+      db.accounts.createAlias('account_aliases__account_id__accounts__id');
+
+  $$AccountsTableProcessedTableManager? get accountId {
+    final $_column = $_itemColumn<int>('account_id');
+    if ($_column == null) return null;
+    final manager = $$AccountsTableTableManager(
+      $_db,
+      $_db.accounts,
+    ).filter((f) => f.id.sqlEquals($_column));
+    final item = $_typedResult.readTableOrNull(_accountIdTable($_db));
+    if (item == null) return manager;
+    return ProcessedTableManager(
+      manager.$state.copyWith(prefetchedData: [item]),
+    );
+  }
+}
+
+class $$AccountAliasesTableFilterComposer
+    extends Composer<_$AppDatabase, $AccountAliasesTable> {
+  $$AccountAliasesTableFilterComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnFilters<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<String> get alias => $composableBuilder(
+    column: $table.alias,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  $$AccountsTableFilterComposer get accountId {
+    final $$AccountsTableFilterComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableFilterComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AccountAliasesTableOrderingComposer
+    extends Composer<_$AppDatabase, $AccountAliasesTable> {
+  $$AccountAliasesTableOrderingComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  ColumnOrderings<int> get id => $composableBuilder(
+    column: $table.id,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<String> get alias => $composableBuilder(
+    column: $table.alias,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  $$AccountsTableOrderingComposer get accountId {
+    final $$AccountsTableOrderingComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableOrderingComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AccountAliasesTableAnnotationComposer
+    extends Composer<_$AppDatabase, $AccountAliasesTable> {
+  $$AccountAliasesTableAnnotationComposer({
+    required super.$db,
+    required super.$table,
+    super.joinBuilder,
+    super.$addJoinBuilderToRootComposer,
+    super.$removeJoinBuilderFromRootComposer,
+  });
+  GeneratedColumn<int> get id =>
+      $composableBuilder(column: $table.id, builder: (column) => column);
+
+  GeneratedColumn<String> get alias =>
+      $composableBuilder(column: $table.alias, builder: (column) => column);
+
+  $$AccountsTableAnnotationComposer get accountId {
+    final $$AccountsTableAnnotationComposer composer = $composerBuilder(
+      composer: this,
+      getCurrentColumn: (t) => t.accountId,
+      referencedTable: $db.accounts,
+      getReferencedColumn: (t) => t.id,
+      builder:
+          (
+            joinBuilder, {
+            $addJoinBuilderToRootComposer,
+            $removeJoinBuilderFromRootComposer,
+          }) => $$AccountsTableAnnotationComposer(
+            $db: $db,
+            $table: $db.accounts,
+            $addJoinBuilderToRootComposer: $addJoinBuilderToRootComposer,
+            joinBuilder: joinBuilder,
+            $removeJoinBuilderFromRootComposer:
+                $removeJoinBuilderFromRootComposer,
+          ),
+    );
+    return composer;
+  }
+}
+
+class $$AccountAliasesTableTableManager
+    extends
+        RootTableManager<
+          _$AppDatabase,
+          $AccountAliasesTable,
+          AccountAlias,
+          $$AccountAliasesTableFilterComposer,
+          $$AccountAliasesTableOrderingComposer,
+          $$AccountAliasesTableAnnotationComposer,
+          $$AccountAliasesTableCreateCompanionBuilder,
+          $$AccountAliasesTableUpdateCompanionBuilder,
+          (AccountAlias, $$AccountAliasesTableReferences),
+          AccountAlias,
+          PrefetchHooks Function({bool accountId})
+        > {
+  $$AccountAliasesTableTableManager(
+    _$AppDatabase db,
+    $AccountAliasesTable table,
+  ) : super(
+        TableManagerState(
+          db: db,
+          table: table,
+          createFilteringComposer: () =>
+              $$AccountAliasesTableFilterComposer($db: db, $table: table),
+          createOrderingComposer: () =>
+              $$AccountAliasesTableOrderingComposer($db: db, $table: table),
+          createComputedFieldComposer: () =>
+              $$AccountAliasesTableAnnotationComposer($db: db, $table: table),
+          updateCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                Value<String> alias = const Value.absent(),
+                Value<int?> accountId = const Value.absent(),
+              }) => AccountAliasesCompanion(
+                id: id,
+                alias: alias,
+                accountId: accountId,
+              ),
+          createCompanionCallback:
+              ({
+                Value<int> id = const Value.absent(),
+                required String alias,
+                Value<int?> accountId = const Value.absent(),
+              }) => AccountAliasesCompanion.insert(
+                id: id,
+                alias: alias,
+                accountId: accountId,
+              ),
+          withReferenceMapper: (p0) => p0
+              .map(
+                (e) => (
+                  e.readTable<$AccountAliasesTable, AccountAlias>(table),
+                  $$AccountAliasesTableReferences(db, table, e),
+                ),
+              )
+              .toList(),
+          prefetchHooksCallback: ({accountId = false}) {
+            return PrefetchHooks(
+              db: db,
+              explicitlyWatchedTables: [],
+              addJoins:
+                  <
+                    T extends TableManagerState<
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic,
+                      dynamic
+                    >
+                  >(state) {
+                    if (accountId) {
+                      state = state.withJoin(
+                        currentTable: table,
+                        currentColumn: table.accountId,
+                        referencedTable: $$AccountAliasesTableReferences
+                            ._accountIdTable(db),
+                        referencedColumn: $$AccountAliasesTableReferences
+                            ._accountIdTable(db)
+                            .id,
+                      ) as T;
+                    }
+
+                    return state;
+                  },
+              getPrefetchedDataCallback: (items) async {
+                return [];
+              },
+            );
+          },
+        ),
+      );
+}
+
+typedef $$AccountAliasesTableProcessedTableManager =
+    ProcessedTableManager<
+      _$AppDatabase,
+      $AccountAliasesTable,
+      AccountAlias,
+      $$AccountAliasesTableFilterComposer,
+      $$AccountAliasesTableOrderingComposer,
+      $$AccountAliasesTableAnnotationComposer,
+      $$AccountAliasesTableCreateCompanionBuilder,
+      $$AccountAliasesTableUpdateCompanionBuilder,
+      (AccountAlias, $$AccountAliasesTableReferences),
+      AccountAlias,
+      PrefetchHooks Function({bool accountId})
+    >;
 typedef $$BudgetsTableCreateCompanionBuilder = BudgetsCompanion Function({
   Value<int> id,
   Value<int?> categoryId,
@@ -9421,6 +10059,8 @@ class $AppDatabaseManager {
       $$RecurringRulesTableTableManager(_db, _db.recurringRules);
   $$TransactionsTableTableManager get transactions =>
       $$TransactionsTableTableManager(_db, _db.transactions);
+  $$AccountAliasesTableTableManager get accountAliases =>
+      $$AccountAliasesTableTableManager(_db, _db.accountAliases);
   $$BudgetsTableTableManager get budgets =>
       $$BudgetsTableTableManager(_db, _db.budgets);
 }

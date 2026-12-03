@@ -290,6 +290,22 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     return query.watch().map((rows) => rows.map(read).toList());
   }
 
+  /// 某個帳戶的所有紀錄（轉出、轉入都算，附帳戶與分類），從最舊排到最新。
+  /// 帳戶明細頁用（階段 16），由舊到新才能一路算出每一筆之後的餘額。
+  Stream<List<TransactionDetails>> watchAccountDetails(int accountId) {
+    final (query, read) = _detailsQuery();
+    query
+      ..where(
+        transactions.accountId.equals(accountId) |
+            transactions.toAccountId.equals(accountId),
+      )
+      ..orderBy([
+        OrderingTerm.asc(transactions.occurredOn),
+        OrderingTerm.asc(transactions.id),
+      ]);
+    return query.watch().map((rows) => rows.map(read).toList());
+  }
+
   /// 所有紀錄（附帳戶與分類），從最舊排到最新。匯出 CSV 用。
   Future<List<TransactionDetails>> allDetails() async {
     final (query, read) = _detailsQuery();

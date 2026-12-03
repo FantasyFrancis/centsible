@@ -36,6 +36,9 @@ class _AccountFormPageState extends ConsumerState<AccountFormPage> {
   /// 編輯時：這個帳戶是否已有紀錄（有的話不能改幣別）。
   bool _inUse = false;
 
+  /// 帳號末碼或識別文字（階段 16），儲存時一起寫入。
+  final _aliases = <String>[];
+
   Account? get _account => widget.initial?.account;
   bool get _isEditing => widget.initial != null;
 
@@ -60,6 +63,9 @@ class _AccountFormPageState extends ConsumerState<AccountFormPage> {
         db.recurringDao.usesAccount(account.id),
       ]).then((used) {
         if (mounted) setState(() => _inUse = used.any((u) => u));
+      });
+      db.accountAliasesDao.forAccount(account.id).then((aliases) {
+        if (mounted) setState(() => _aliases.addAll(aliases));
       });
     }
   }
@@ -224,6 +230,33 @@ class _AccountFormPageState extends ConsumerState<AccountFormPage> {
               value: _includeInTotal,
               onChanged: (v) => setState(() => _includeInTotal = v),
             ),
+            const SizedBox(height: 8),
+            Text('帳號或識別文字', style: theme.textTheme.titleSmall),
+            Text(
+              '例如帳號末 4 碼「1234」。截圖匯入時，AI 看到截圖上的帳號就知道是這個帳戶；'
+              '匯入時選過的對應也會出現在這裡。',
+              style: theme.textTheme.bodySmall,
+            ),
+            const SizedBox(height: 4),
+            Wrap(
+              key: const Key('account-aliases'),
+              spacing: 8,
+              runSpacing: 4,
+              children: [
+                for (final alias in _aliases)
+                  InputChip(
+                    label: Text(alias),
+                    onDeleted: () => setState(() => _aliases.remove(alias)),
+                    deleteButtonTooltipMessage: '移除「$alias」',
+                  ),
+                ActionChip(
+                  key: const Key('add-alias'),
+                  avatar: const Icon(Icons.add),
+                  label: const Text('新增'),
+                  onPressed: _addAlias,
+                ),
+              ],
+            ),
             if (account != null) ...[
               const SizedBox(height: 8),
               // 金額放在標題下方、太長就縮小：外幣 9 位數加上放大字體時，
@@ -282,9 +315,42 @@ class _AccountFormPageState extends ConsumerState<AccountFormPage> {
     );
   }
 
+  Future<void> _addAlias() async {
+    final controller = TextEditingController();
+    final text = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('新增帳號或識別文字'),
+        content: TextField(
+          key: const Key('alias-input'),
+          controller: controller,
+          autofocus: true,
+          maxLength: 40,
+          decoration: const InputDecoration(hintText: '例如 1234'),
+          onSubmitted: (t) => Navigator.of(context).pop(t),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(),
+            child: const Text('取消'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(controller.text),
+            child: const Text('新增'),
+          ),
+        ],
+      ),
+    );
+    controller.dispose();
+    final trimmed = text?.trim() ?? '';
+    if (trimmed.isEmpty || _aliases.contains(trimmed) || !mounted) return;
+    setState(() => _aliases.add(trimmed));
+  }
+
   Future<void> _save() async {
     if (!_formKey.currentState!.validate()) return;
-    final dao = ref.read(databaseProvider).accountsDao;
+    final db = ref.read(databaseProvider);
+    final dao = db.accountsDao;
     final balanceText = _balanceController.text.trim();
     final initialBalance = balanceText.isEmpty || balanceText == '-'
         ? 0
@@ -304,9 +370,10 @@ class _AccountFormPageState extends ConsumerState<AccountFormPage> {
           exchangeRate: rate,
           includeInTotal: _includeInTotal,
         );
+        await db.accountAliasesDao.setForAccount(_account!.id, _aliases);
         return AccountFormResult.updated;
       }
-      await dao.createAccount(
+      final id = await dao.createAccount(
         name: _nameController.text,
         groupId: _groupId,
         initialBalance: initialBalance,
@@ -314,6 +381,7 @@ class _AccountFormPageState extends ConsumerState<AccountFormPage> {
         exchangeRate: rate,
         includeInTotal: _includeInTotal,
       );
+      await db.accountAliasesDao.setForAccount(id, _aliases);
       return AccountFormResult.created;
     });
   }

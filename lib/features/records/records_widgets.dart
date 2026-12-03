@@ -2,6 +2,7 @@ import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/category_icons.dart';
+import '../../core/currency.dart';
 import '../../core/local_date.dart';
 import '../../core/money.dart';
 import '../../data/daos/transactions_dao.dart';
@@ -78,50 +79,28 @@ class DaySection extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final date = parseDateKey(group.dateKey);
     final totals = group.totals;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Container(
-          color: theme.colorScheme.surfaceContainerHighest,
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
-          child: Row(
+        DayHeader(
+          dateKey: group.dateKey,
+          trailing: Row(
             children: [
-              // 日期和金額各自可以縮：螢幕窄、字體放大或金額很大時，
-              // 日期太長就用「…」截斷，金額則整體縮小，都不會超出畫面。
-              Expanded(
-                child: Text(
-                  DateFormat('M月d日 EEEE', 'zh_TW').format(date),
-                  style: theme.textTheme.labelLarge,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
+              if (totals.income > 0)
+                AmountText(
+                  type: TransactionType.income,
+                  amount: totals.income,
+                  style: theme.textTheme.labelMedium,
                 ),
-              ),
-              Flexible(
-                child: FittedBox(
-                  fit: BoxFit.scaleDown, // 放得下就原尺寸，放不下才縮小
-                  alignment: Alignment.centerRight,
-                  child: Row(
-                    children: [
-                      if (totals.income > 0)
-                        AmountText(
-                          type: TransactionType.income,
-                          amount: totals.income,
-                          style: theme.textTheme.labelMedium,
-                        ),
-                      if (totals.income > 0 && totals.expense > 0)
-                        const SizedBox(width: 12),
-                      if (totals.expense > 0)
-                        AmountText(
-                          type: TransactionType.expense,
-                          amount: totals.expense,
-                          style: theme.textTheme.labelMedium,
-                        ),
-                    ],
-                  ),
+              if (totals.income > 0 && totals.expense > 0)
+                const SizedBox(width: 12),
+              if (totals.expense > 0)
+                AmountText(
+                  type: TransactionType.expense,
+                  amount: totals.expense,
+                  style: theme.textTheme.labelMedium,
                 ),
-              ),
             ],
           ),
         ),
@@ -131,11 +110,89 @@ class DaySection extends StatelessWidget {
   }
 }
 
+/// 日期標題列：「11月28日 星期六」，右邊放當天的金額。
+/// 明細頁和帳戶明細頁（階段 16）共用。
+class DayHeader extends StatelessWidget {
+  const DayHeader({
+    super.key,
+    required this.dateKey,
+    required this.trailing,
+    this.currentYear,
+  });
+
+  final String dateKey;
+  final Widget trailing;
+
+  /// 有傳的時候，不是這一年的日期前面加上年份（帳戶明細的「全部紀錄」會跨年）。
+  final int? currentYear;
+
+  String _dateLabel(DateTime date) {
+    final pattern = currentYear != null && date.year != currentYear
+        ? 'y年M月d日 EEEE'
+        : 'M月d日 EEEE';
+    return DateFormat(pattern, 'zh_TW').format(date);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      color: theme.colorScheme.surfaceContainerHighest,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+      child: Row(
+        children: [
+          // 日期和金額各自可以縮：螢幕窄、字體放大或金額很大時，
+          // 日期太長就用「…」截斷，金額則整體縮小，都不會超出畫面。
+          Expanded(
+            child: Text(
+              _dateLabel(parseDateKey(dateKey)),
+              style: theme.textTheme.labelLarge,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          // Align 撐滿右半邊再靠右：只有 FittedBox 的話，它會縮成金額的寬度，
+          // 停在右半邊的最左側，看起來像在畫面中間。
+          Flexible(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: FittedBox(
+                fit: BoxFit.scaleDown, // 放得下就原尺寸，放不下才縮小
+                child: trailing,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 一筆紀錄。點擊開啟編輯表單。
+///
+/// 帳戶明細頁（階段 16）傳入 [change]、[balanceAfter]：金額改成「對這個帳戶的影響」
+/// （轉出是負的、轉入是正的），下面多一行「這筆之後的餘額」。
 class EntryTile extends StatelessWidget {
-  const EntryTile({super.key, required this.item});
+  const EntryTile({
+    super.key,
+    required this.item,
+    this.change,
+    this.balanceAfter,
+    this.currency,
+    this.hideBalance = false,
+  });
 
   final TransactionDetails item;
+
+  /// 對帳戶的影響（帳戶幣別的單位）；null 時照一般明細顯示。
+  final int? change;
+  final int? balanceAfter;
+
+  /// 帳戶明細的幣別（轉入時是轉入帳戶的幣別）。
+  final String? currency;
+
+  /// 帳戶頁設定了「隱藏金額」時，餘額顯示成 ＊＊＊＊。
+  final bool hideBalance;
 
   @override
   Widget build(BuildContext context) {
@@ -184,15 +241,46 @@ class EntryTile extends StatelessWidget {
         constraints: const BoxConstraints(maxWidth: 160),
         child: FittedBox(
           fit: BoxFit.scaleDown,
-          child: AmountText(
-            type: entry.type,
-            amount: entry.amount,
-            currency: item.account.currency,
-            style: Theme.of(context).textTheme.titleMedium,
-          ),
+          alignment: Alignment.centerRight,
+          child: change == null
+              ? AmountText(
+                  type: entry.type,
+                  amount: entry.amount,
+                  currency: item.account.currency,
+                  style: Theme.of(context).textTheme.titleMedium,
+                )
+              : _ledgerAmount(context),
         ),
       ),
       onTap: () => openTransactionForm(context, initial: item),
+    );
+  }
+
+  Widget _ledgerAmount(BuildContext context) {
+    final theme = Theme.of(context);
+    final code = currency ?? item.account.currency;
+    final value = change!;
+    final sign = value < 0 ? '-' : '+';
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.end,
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Text(
+          '$sign${formatAmount(value.abs(), code, showSign: false)}',
+          style: theme.textTheme.titleMedium?.copyWith(
+            color: AmountColors.of(context, item.entry.type),
+            fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+        ),
+        if (balanceAfter != null)
+          Text(
+            '餘額 ${hideBalance ? '＊＊＊＊' : formatAmount(balanceAfter!, code)}',
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+              fontFeatures: const [FontFeature.tabularFigures()],
+            ),
+          ),
+      ],
     );
   }
 }

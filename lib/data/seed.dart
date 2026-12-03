@@ -66,7 +66,7 @@ const defaultCategories = [
     '借出&代墊', '垃圾袋', '運費', '訂金', '遺失', '歸0', '罰單', '匯差', //
   ]),
   DefaultCategory('主動收入', CategoryType.income, 'work', 0xFF00897B, [
-    '老媽信用卡', '代付', '薪資', '獎金', '退稅', '營業收入', //
+    '代付', '薪資', '獎金', '退稅', '營業收入', //
   ]),
   DefaultCategory('被動收入', CategoryType.income, 'savings', 0xFF1E88E5, [
     '回饋', '利息收入', '禮金&紅包', '投資獲利', '零用錢', //

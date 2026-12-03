@@ -70,6 +70,7 @@ class _ScreenshotImportPageState extends ConsumerState<ScreenshotImportPage> {
     ref.watch(categoriesProvider(CategoryType.expense));
     ref.watch(categoriesProvider(CategoryType.income));
     ref.watch(subcategoriesProvider);
+    ref.watch(accountAliasesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('截圖匯入')),
       body: ListView(
@@ -91,8 +92,9 @@ class _ScreenshotImportPageState extends ConsumerState<ScreenshotImportPage> {
                   const SizedBox(width: 12),
                   Expanded(
                     child: Text(
-                      '截圖會傳給你使用的 AI 公司。傳之前，建議先裁掉或塗掉'
-                      '卡號、帳號、餘額和姓名。',
+                      '截圖和指令會傳給你使用的 AI 公司。指令裡有你的帳戶名稱和'
+                      '帳號末碼（如果有填）。傳之前，建議先裁掉或塗掉卡號、餘額和姓名；'
+                      '帳號留末幾碼就夠了，認得出是哪個帳戶。',
                       style: TextStyle(
                         color: theme.colorScheme.onErrorContainer,
                       ),
@@ -203,6 +205,17 @@ class _ScreenshotImportPageState extends ConsumerState<ScreenshotImportPage> {
       AiPromptInput(
         account: account.name,
         otherAccounts: [for (final a in _accounts) a.name],
+        accountIdentifiers: () {
+          final names = {for (final a in _accounts) a.id: a.name};
+          final map = <String, List<String>>{};
+          for (final alias
+              in ref.read(accountAliasesProvider).value ?? const []) {
+            if (names[alias.accountId] case final name?) {
+              map.putIfAbsent(name, () => []).add(alias.alias);
+            }
+          }
+          return map;
+        }(),
         expenseCategories: visible(expense),
         incomeCategories: visible(income),
         subcategories: {

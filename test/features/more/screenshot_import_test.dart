@@ -79,7 +79,7 @@ void main() {
     expect(clipboard.text, contains('帳戶一律寫「銀行」'));
     expect(clipboard.text, contains('- 飲食：午餐、晚餐'));
     expect(clipboard.text, contains('- 意外收入'));
-    expect(clipboard.text, contains('【我的其他帳戶】\n現金'));
+    expect(clipboard.text, contains('【我的其他帳戶】\n- 現金'));
 
     // 看指令內容
     await tester.tap(find.byKey(const Key('shot-show-prompt')));
@@ -181,5 +181,79 @@ void main() {
     await pumpUntilSettled(tester);
     await tester.tap(find.byKey(const Key('import-screenshot')));
     await pumpUntilFound(tester, find.byType(ScreenshotImportPage));
+  });
+
+  // 階段 16：轉帳對應到自己的帳戶。
+  testWidgets('指令附上帳戶填的帳號末碼', (tester) async {
+    await runDb(tester, () => db.accountAliasesDao.setForAccount(1, ['1234']));
+    await openPage(tester);
+    await chooseAccount(tester, '銀行');
+    await tester.tap(find.byKey(const Key('shot-copy')));
+    await pumpUntilSettled(tester);
+    expect(clipboard.text, contains('- 現金（帳號末碼或識別文字：1234）'));
+  });
+
+  testWidgets('預覽：截圖上的帳號選成自己的帳戶、轉給房東選不是我的帳戶 → 匯入後記住', (tester) async {
+    await openPage(tester);
+    await chooseAccount(tester, '銀行');
+    await pasteAndPreview(
+      tester,
+      '```csv\n$header\n'
+      '11/28,轉帳,,,銀行,822-****5678,3000,提款\n'
+      '11/29,轉帳,,,銀行,房東 700-5566,15000,房租\n'
+      '```',
+    );
+    expect(find.text('帳戶對應（2）'), findsOneWidget);
+    expect(find.widgetWithText(FilledButton, '匯入 2 筆'), findsOneWidget);
+
+    Future<void> choose(String name, String option) async {
+      final field = find.byKey(ValueKey('map-target-$name'));
+      await tester.ensureVisible(field);
+      await pumpUntilSettled(tester);
+      await tester.tap(field);
+      await pumpUntilSettled(tester);
+      await tester.tap(find.text(option).last);
+      await pumpUntilSettled(tester);
+    }
+
+    await choose('822-****5678', '我的「現金」');
+    await choose('房東 700-5566', '不是我的帳戶（記成支出、收入）');
+
+    await scrollToAndTap(
+      tester,
+      find.widgetWithText(FilledButton, '匯入 2 筆'),
+      page: find.byType(ImportPreviewPage),
+    );
+    await pumpUntilFound(tester, find.text('匯入 2 筆紀錄？'));
+    await pumpUntilSettled(tester);
+    expect(
+      find.descendant(
+        of: find.byType(AlertDialog),
+        matching: find.textContaining('會新建'),
+      ),
+      findsNothing,
+    );
+    await tester.tap(find.widgetWithText(TextButton, '匯入'));
+    await pumpUntil(
+      tester,
+      () => find.byType(ImportPreviewPage).evaluate().isEmpty,
+      description: '結果頁',
+    );
+    await pumpUntilSettled(tester);
+
+    final rows = await runDb(tester, () => db.select(db.transactions).get());
+    final transfer = rows.firstWhere((t) => t.amount == 3000);
+    expect(
+      (transfer.type, transfer.accountId, transfer.toAccountId),
+      (TransactionType.transfer, 2, 1),
+    );
+    final rent = rows.firstWhere((t) => t.amount == 15000);
+    expect(rent.type, TransactionType.expense);
+    expect(rent.note, '房租（對方：房東 700-5566）');
+    final aliases = await runDb(tester, () => db.accountAliasesDao.all());
+    expect(
+      {for (final a in aliases) a.alias: a.accountId},
+      {'822-****5678': 1, '房東 700-5566': null},
+    );
   });
 }

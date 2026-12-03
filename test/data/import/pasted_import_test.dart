@@ -150,7 +150,7 @@ void main() {
       expect(prompt, contains('今天（2026-12-02）'));
       expect(prompt, contains('用 2025 年'));
       // 其他帳戶不含這次選的帳戶
-      expect(prompt, contains('【我的其他帳戶】\n現金、銀行'));
+      expect(prompt, contains('【我的其他帳戶】\n- 現金\n- 銀行'));
     });
 
     test('沒有「其他雜項」「意外收入」時，用排在最後的分類', () {
@@ -167,7 +167,7 @@ void main() {
           today: today,
         ),
       );
-      expect(prompt, contains('不要寫轉帳'));
+      expect(prompt, contains('對方照截圖寫帳號或戶名'));
       expect(prompt, isNot(contains('【我的其他帳戶】')));
     });
   });
