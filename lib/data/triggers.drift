@@ -1,0 +1,43 @@
+import 'tables.dart';
+
+-- 觸發器（trigger）：新增或修改紀錄時，由資料庫自動檢查。
+-- 子分類必須屬於這筆紀錄的主分類，例如不能存成「飲食・加油費」。
+-- 轉帳沒有主分類（category_id 是 NULL），所以也不能有子分類。
+-- CHECK 條件裡不能查別的資料表，所以用觸發器。
+
+CREATE TRIGGER transactions_subcategory_insert
+BEFORE INSERT ON transactions
+WHEN NEW.subcategory_id IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM subcategories
+  WHERE id = NEW.subcategory_id AND category_id = NEW.category_id
+)
+BEGIN
+  SELECT RAISE(ABORT, 'subcategory does not belong to category');
+END;
+
+CREATE TRIGGER transactions_subcategory_update
+BEFORE UPDATE OF category_id, subcategory_id ON transactions
+WHEN NEW.subcategory_id IS NOT NULL AND NOT EXISTS (
+  SELECT 1 FROM subcategories
+  WHERE id = NEW.subcategory_id AND category_id = NEW.category_id
+)
+BEGIN
+  SELECT RAISE(ABORT, 'subcategory does not belong to category');
+END;
+
+-- 轉入金額（資料庫版本 4）：只有轉帳可以有，而且必須大於 0。
+-- 既有的資料表不能用 ALTER TABLE 加 CHECK，所以也用觸發器。
+
+CREATE TRIGGER transactions_to_amount_insert
+BEFORE INSERT ON transactions
+WHEN NEW.to_amount IS NOT NULL AND (NEW.type <> 'transfer' OR NEW.to_amount <= 0)
+BEGIN
+  SELECT RAISE(ABORT, 'invalid to_amount');
+END;
+
+CREATE TRIGGER transactions_to_amount_update
+BEFORE UPDATE OF type, to_amount ON transactions
+WHEN NEW.to_amount IS NOT NULL AND (NEW.type <> 'transfer' OR NEW.to_amount <= 0)
+BEGIN
+  SELECT RAISE(ABORT, 'invalid to_amount');
+END;

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- App 圖示的底色：和 App 主色相同的青綠色。由 tool/icon/make_icons.py 產生。 -->
+    <color name="ic_launcher_background">#00897B</color>
+</resources>

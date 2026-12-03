@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 以前的自動備份規則（階段 15）。
+     自動備份：Android 把 App 的資料備份到使用者自己的 Google 雲端硬碟，
+     換手機、重裝時可以自動救回。資料庫、偏好設定都備份；
+     files/backup/ 是剛匯出的檔案和「還原前的資料」，只是暫存，不備份。 -->
+<full-backup-content>
+    <exclude domain="file" path="backup/" />
+</full-backup-content>
