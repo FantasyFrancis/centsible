@@ -20,7 +20,7 @@
 
 | 項目 | 狀態 | 位置 |
 |---|---|---|
-| AAB（上架用的安裝包格式） | ✅ 1.0.2（versionCode 2101），已用正式金鑰簽章並驗證 | `~/小記帳-安裝檔/上架用/centsible-1.0.2.aab`（66 MB，不進 git）。重建：`flutter build appbundle --release` |
+| AAB（上架用的安裝包格式） | ✅ 1.1.0（versionCode 2102），已用正式金鑰簽章並驗證 | `~/小記帳-安裝檔/上架用/centsible-1.1.0.aab`（66 MB，不進 git）。重建：`flutter build appbundle --release` |
 | targetSdk | ✅ 36（Android 16），符合 Play 的最新要求 | `flutter.targetSdkVersion` |
 | 權限 | ✅ 沒有網路權限、沒有任何危險權限 | `aapt2 dump badging` 檢查過 |
 | 隱私權政策網址 | ✅ 內容完成，push 到 GitHub 並開啟 Pages 後生效 | https://fantasyfrancis.github.io/centsible/privacy.html |

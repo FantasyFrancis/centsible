@@ -80,18 +80,18 @@ GitHub → Settings → Developer settings → Personal access tokens → Fine-g
 
 | 欄位 | 填寫 |
 |---|---|
-| Tag | `v1.0.2`（Create new tag） |
-| Title | 上帳了 1.0.2 |
+| Tag | `v1.1.0`（Create new tag） |
+| Title | 上帳了 1.1.0 |
 | 說明 | 見下方範本 |
-| 附加檔案 | `~/小記帳-安裝檔/centsible-1.0.2.apk`、`centsible-1.0.2-32bit-old-phones.apk` |
+| 附加檔案 | `~/小記帳-安裝檔/centsible-1.1.0.apk`、`centsible-1.1.0-32bit-old-phones.apk` |
 | Set as a pre-release | 勾選（beta） |
 
 說明範本：
 
 ```markdown
-## 上帳了 1.0.2（Beta）
+## 上帳了 1.1.0（Beta）
 
-**一般手機下載 `centsible-1.0.2.apk`**。2017 年以前的舊手機若無法安裝，改用 `-32bit-old-phones` 那一個。
+**一般手機下載 `centsible-1.1.0.apk`**。2017 年以前的舊手機若無法安裝，改用 `-32bit-old-phones` 那一個。
 
 安裝方式見[使用手冊](https://fantasyfrancis.github.io/centsible/使用手冊.pdf)第 1 章。
 已經裝過舊版的話直接安裝覆蓋，資料會保留，**不要先解除安裝**。
@@ -108,7 +108,7 @@ GitHub → Settings → Developer settings → Personal access tokens → Fine-g
 產生 SHA-256：
 
 ```bash
-cd ~/小記帳-安裝檔 && sha256sum centsible-1.0.2*.apk
+cd ~/小記帳-安裝檔 && sha256sum centsible-1.1.0*.apk
 ```
 
 > AAB（`上架用/`）不要放上去：那是給 Google Play 的格式，手機不能直接安裝。
@@ -118,11 +118,13 @@ cd ~/小記帳-安裝檔 && sha256sum centsible-1.0.2*.apk
 1. 改版本號（[簽章與版本號.md](簽章與版本號.md)），建 APK，在本機 `main` 照常 commit
 2. 把 main 目前的檔案接在 public 後面，成為一個新的發行 commit，再推上去：
    ```bash
-   git branch -f public "$(git commit-tree 'main^{tree}' -p public -m '上帳了 1.0.3')"
+   git branch -f public "$(git commit-tree 'main^{tree}' -p public -m '上帳了 1.1.1')"
    git push origin public:main
    ```
-3. 建新的 Release，上傳 APK
-4. 文件有改的話，Pages 會自動更新
+3. 建新的 Release，上傳 APK（`gh release create v1.1.0 --prerelease --title '上帳了 1.1.0' --notes-file 說明.md centsible-1.1.0*.apk`）
+4. 不保留舊版時，刪掉舊的 Release 和標籤：`gh release delete v1.0.2 --yes --cleanup-tag`
+   （1.1.0 起只留最新版。舊版的程式碼還在 public 的 commit 紀錄裡。）
+5. 文件有改的話，Pages 會自動更新
 
 ## 授權（你決定）
 
