@@ -3,13 +3,17 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../providers.dart';
 import '../accounts/accounts_page.dart';
+import '../common/adaptive.dart';
 import '../more/more_page.dart';
 import '../records/records_page.dart';
 import '../records/records_widgets.dart';
 import '../recurring/recurring_confirm_page.dart';
 import '../stats/stats_page.dart';
 
-/// App 主框架：底部導覽列加上四個分頁。
+/// App 主框架：導覽列加上四個分頁。
+///
+/// 導覽列在手機直放時在底部；iPad、手機橫放（寬度 600 以上）時改到左側（階段 17），
+/// 螢幕比較寬、比較矮，放左邊才不會擠掉看圖表的高度。
 ///
 /// 新增按鈕放在這一層（最外層的 Scaffold），不放在各分頁自己的 Scaffold：
 /// 提示訊息（SnackBar）只會顯示在最外層的 Scaffold，只有同一層的按鈕
@@ -23,6 +27,10 @@ class HomeShell extends ConsumerStatefulWidget {
 
 class _HomeShellState extends ConsumerState<HomeShell> {
   int _index = 0;
+
+  /// 手機轉向時，分頁從 body 搬到 Row 裡（或反過來）。有 GlobalKey 的話，
+  /// Flutter 會把整棵分頁「搬過去」而不是重建，捲動位置、統計選到的分頁都還在。
+  final _pagesKey = GlobalKey();
   late final AppLifecycleListener _lifecycle;
 
   @override
@@ -117,54 +125,94 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   @override
   Widget build(BuildContext context) {
+    final wide = isWideLayout(context);
+    // IndexedStack 會保留每個分頁的狀態，切回來時不會重新捲到最上面。
+    //
+    // 看不到的分頁用 TickerMode 關掉（階段 14 效能）：Riverpod 會暫停它們
+    // 對資料的監聽。不然看過一次統計之後，每記一筆帳，背景都會把全部紀錄
+    // （兩萬筆時要幾百毫秒）重新讀一次，給一個根本看不到的畫面用。
+    // 切回統計時才讀一次最新的資料。
+    final pages = IndexedStack(
+      key: _pagesKey,
+      index: _index,
+      children: [
+        for (var i = 0; i < _pages.length; i++)
+          TickerMode(enabled: i == _index, child: _pages[i]),
+      ],
+    );
+    final pending = ref.watch(pendingRecurringProvider);
     return Scaffold(
-      // IndexedStack 會保留每個分頁的狀態，切回來時不會重新捲到最上面。
-      //
-      // 看不到的分頁用 TickerMode 關掉（階段 14 效能）：Riverpod 會暫停它們
-      // 對資料的監聽。不然看過一次統計之後，每記一筆帳，背景都會把全部紀錄
-      // （兩萬筆時要幾百毫秒）重新讀一次，給一個根本看不到的畫面用。
-      // 切回統計時才讀一次最新的資料。
-      body: IndexedStack(
-        index: _index,
-        children: [
-          for (var i = 0; i < _pages.length; i++)
-            TickerMode(enabled: i == _index, child: _pages[i]),
-        ],
-      ),
+      body: wide
+          ? Row(
+              children: [
+                _navigationRail(),
+                const VerticalDivider(width: 1),
+                Expanded(child: pages),
+              ],
+            )
+          : pages,
       floatingActionButton: _buildFab(),
-      bottomNavigationBar: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (ref.watch(pendingRecurringProvider) case final pending
-              when pending.isNotEmpty)
-            _PendingBanner(count: pending.length),
-          _navigationBar(),
+      // 大螢幕上導覽列在左邊，底部只剩「固定收支到期」的提示（有的話）。
+      bottomNavigationBar: wide && pending.isEmpty
+          ? null
+          : Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (pending.isNotEmpty) _PendingBanner(count: pending.length),
+                if (!wide) _navigationBar(),
+              ],
+            ),
+    );
+  }
+
+  /// 大螢幕的左側導覽列。目的地和底部導覽列一樣，只是換一種排法。
+  Widget _navigationRail() {
+    return SafeArea(
+      right: false,
+      child: NavigationRail(
+        selectedIndex: _index,
+        onDestinationSelected: (i) => setState(() => _index = i),
+        labelType: NavigationRailLabelType.all,
+        groupAlignment: -1, // 從上面開始排
+        destinations: [
+          for (final d in _destinations)
+            NavigationRailDestination(
+              icon: Icon(d.icon),
+              selectedIcon: Icon(d.selectedIcon),
+              label: Text(d.label),
+            ),
         ],
       ),
     );
   }
 
+  /// 四個分頁的圖示和名稱，底部導覽列和左側導覽列共用。
+  static const _destinations = [
+    (
+      icon: Icons.receipt_long_outlined,
+      selectedIcon: Icons.receipt_long,
+      label: '明細',
+    ),
+    (icon: Icons.pie_chart_outline, selectedIcon: Icons.pie_chart, label: '統計'),
+    (
+      icon: Icons.account_balance_wallet_outlined,
+      selectedIcon: Icons.account_balance_wallet,
+      label: '帳戶',
+    ),
+    (icon: Icons.more_horiz, selectedIcon: Icons.more_horiz, label: '更多'),
+  ];
+
   Widget _navigationBar() {
     return NavigationBar(
       selectedIndex: _index,
       onDestinationSelected: (i) => setState(() => _index = i),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.receipt_long_outlined),
-          selectedIcon: Icon(Icons.receipt_long),
-          label: '明細',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.pie_chart_outline),
-          selectedIcon: Icon(Icons.pie_chart),
-          label: '統計',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.account_balance_wallet_outlined),
-          selectedIcon: Icon(Icons.account_balance_wallet),
-          label: '帳戶',
-        ),
-        NavigationDestination(icon: Icon(Icons.more_horiz), label: '更多'),
+      destinations: [
+        for (final d in _destinations)
+          NavigationDestination(
+            icon: Icon(d.icon),
+            selectedIcon: Icon(d.selectedIcon),
+            label: d.label,
+          ),
       ],
     );
   }

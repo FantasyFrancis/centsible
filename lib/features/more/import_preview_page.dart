@@ -9,6 +9,7 @@ import '../../data/database.dart';
 import '../../data/import/import_parser.dart';
 import '../../data/import/import_service.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import 'backup_providers.dart';
 import 'import_page.dart';
 import 'import_result_page.dart';
@@ -131,17 +132,19 @@ class _ImportPreviewPageState extends ConsumerState<ImportPreviewPage> {
     final count = _selectedCount;
     return Scaffold(
       appBar: AppBar(title: const Text('匯入預覽')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          _Summary(preview: _preview, fileName: widget.fileName),
-          if (_preview.parsed.problems.isNotEmpty) _problems(),
-          if (_preview.unknownAccounts.isNotEmpty) ..._mappingSection(),
-          if (_preview.possibleMatches.isNotEmpty) ..._possibleMatches(),
-          if (_preview.duplicates.isNotEmpty) ..._duplicates(),
-          ..._categories(),
-          ..._accounts(),
-        ],
+      body: ReadableWidth(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            _Summary(preview: _preview, fileName: widget.fileName),
+            if (_preview.parsed.problems.isNotEmpty) _problems(),
+            if (_preview.unknownAccounts.isNotEmpty) ..._mappingSection(),
+            if (_preview.possibleMatches.isNotEmpty) ..._possibleMatches(),
+            if (_preview.duplicates.isNotEmpty) ..._duplicates(),
+            ..._categories(),
+            ..._accounts(),
+          ],
+        ),
       ),
       bottomNavigationBar: SafeArea(
         child: Padding(

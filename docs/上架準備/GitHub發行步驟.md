@@ -5,7 +5,7 @@
 | 東西 | 放在哪裡 | 網址 |
 |---|---|---|
 | 原始碼 | GitHub 公開專案 | https://github.com/FantasyFrancis/centsible |
-| APK 安裝檔 | GitHub Releases | https://github.com/FantasyFrancis/centsible/releases |
+| APK 安裝檔、iOS 未簽章 ipa | GitHub Releases | https://github.com/FantasyFrancis/centsible/releases |
 | 首頁、隱私權政策、使用手冊、開發報告 | GitHub Pages（發布 `docs/` 資料夾） | https://fantasyfrancis.github.io/centsible/ |
 | 意見回饋 | GitHub Issues | https://github.com/FantasyFrancis/centsible/issues |
 
@@ -112,6 +112,19 @@ cd ~/小記帳-安裝檔 && sha256sum centsible-1.1.0*.apk
 ```
 
 > AAB（`上架用/`）不要放上去：那是給 Google Play 的格式，手機不能直接安裝。
+
+### iPhone、iPad 的 ipa（自動）
+
+Release 一發布，GitHub Actions 就會在 Mac 機器上編譯 iOS 版（`.github/workflows/ios.yml`），
+約 10～20 分鐘後把 `centsible-1.2.0-unsigned.ipa` **自動附加到同一個 Release**，不用自己上傳。
+進度看專案的 Actions 頁面；失敗時 GitHub 會寄信通知。
+
+說明範本加上一段：
+
+```markdown
+### iPhone、iPad
+`centsible-…-unsigned.ipa` 是沒有簽章的安裝檔，要用 AltStore 以自己的 Apple ID 簽章後安裝，每 7 天要續簽一次。
+```
 
 ## 之後每一版
 

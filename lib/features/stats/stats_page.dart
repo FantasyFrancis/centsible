@@ -8,6 +8,7 @@ import '../../core/category_icons.dart';
 import '../../data/daos/transactions_dao.dart';
 import '../../data/database.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import '../common/month_switcher.dart';
 import '../records/amount_text.dart';
 import 'chart_axis.dart';
@@ -180,94 +181,97 @@ class _CategorySectionState extends State<_CategorySection> {
       for (final s in slices) '${s.category.name} ${percentText(s.ratio)}',
     ].join('，');
 
-    return Column(
-      children: [
-        Semantics(
-          container: true,
-          label: summary,
-          excludeSemantics: true,
-          child: SizedBox(
-            height: 240,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                PieChart(
-                  key: const Key('category-pie'),
-                  PieChartData(
-                    startDegreeOffset: -90, // 從 12 點鐘方向開始，順時針
-                    centerSpaceRadius: 60,
-                    sectionsSpace: 1, // 扇形之間留一點縫，顏色相近時也分得開
-                    pieTouchData: PieTouchData(
-                      touchCallback: (event, response) {
-                        // 只在「放開手指」時處理，拖動、懸停都不算。
-                        if (event is! FlTapUpEvent) return;
-                        final index =
-                            response?.touchedSection?.touchedSectionIndex ?? -1;
-                        // 點到中間的空白或圖外面：取消選取。
-                        if (index < 0) {
-                          setState(() => _selected = null);
-                        } else {
-                          _toggle(index);
-                        }
-                      },
-                    ),
-                    sections: [
-                      for (var i = 0; i < slices.length; i++)
-                        _section(slices[i], isSelected: i == _selected),
+    // 大螢幕：圓餅圖在左、分類排行在右，不用往下捲就看得到全部（階段 17）。
+    return TwoColumns(
+      first: Semantics(
+        container: true,
+        label: summary,
+        excludeSemantics: true,
+        child: SizedBox(
+          height: 240,
+          child: Stack(
+            alignment: Alignment.center,
+            children: [
+              PieChart(
+                key: const Key('category-pie'),
+                PieChartData(
+                  startDegreeOffset: -90, // 從 12 點鐘方向開始，順時針
+                  centerSpaceRadius: 60,
+                  sectionsSpace: 1, // 扇形之間留一點縫，顏色相近時也分得開
+                  pieTouchData: PieTouchData(
+                    touchCallback: (event, response) {
+                      // 只在「放開手指」時處理，拖動、懸停都不算。
+                      if (event is! FlTapUpEvent) return;
+                      final index =
+                          response?.touchedSection?.touchedSectionIndex ?? -1;
+                      // 點到中間的空白或圖外面：取消選取。
+                      if (index < 0) {
+                        setState(() => _selected = null);
+                      } else {
+                        _toggle(index);
+                      }
+                    },
+                  ),
+                  sections: [
+                    for (var i = 0; i < slices.length; i++)
+                      _section(slices[i], isSelected: i == _selected),
+                  ],
+                ),
+              ),
+              // 中間的總額。IgnorePointer：不要擋住點擊，讓點擊穿透到圓餅圖。
+              IgnorePointer(
+                child: SizedBox(
+                  width: 100,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Text(
+                        centerTitle,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: theme.textTheme.labelMedium,
+                      ),
+                      FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          formatMoneyWithSign(centerAmount),
+                          style: theme.textTheme.titleMedium?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ],
                   ),
                 ),
-                // 中間的總額。IgnorePointer：不要擋住點擊，讓點擊穿透到圓餅圖。
-                IgnorePointer(
-                  child: SizedBox(
-                    width: 100,
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Text(
-                          centerTitle,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.labelMedium,
-                        ),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text(
-                            formatMoneyWithSign(centerAmount),
-                            style: theme.textTheme.titleMedium?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
-        const SizedBox(height: 8),
-        for (var i = 0; i < slices.length; i++) ...[
-          CategoryLegendTile(
-            slice: slices[i],
-            type: widget.type,
-            isSelected: i == _selected,
-            onTap: () => _toggle(i),
-          ),
-          // 選到的分類展開子分類明細（有用到子分類時才顯示）。
-          if (i == _selected)
-            SubcategoryBreakdown(
-              slices: subcategoryBreakdown(
-                widget.entries,
-                widget.type,
-                slices[i].category.id,
-              ),
-              category: slices[i].category,
+      ),
+      divider: const SizedBox(height: 8),
+      second: Column(
+        children: [
+          for (var i = 0; i < slices.length; i++) ...[
+            CategoryLegendTile(
+              slice: slices[i],
               type: widget.type,
+              isSelected: i == _selected,
+              onTap: () => _toggle(i),
             ),
+            // 選到的分類展開子分類明細（有用到子分類時才顯示）。
+            if (i == _selected)
+              SubcategoryBreakdown(
+                slices: subcategoryBreakdown(
+                  widget.entries,
+                  widget.type,
+                  slices[i].category.id,
+                ),
+                category: slices[i].category,
+                type: widget.type,
+              ),
+          ],
         ],
-      ],
+      ),
     );
   }
 

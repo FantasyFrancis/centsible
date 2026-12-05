@@ -7,6 +7,7 @@ import '../../core/currency.dart';
 import '../../data/daos/recurring_dao.dart';
 import '../../data/database.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 
 /// 到期、等使用者確認金額的固定收支（設定了「到期時先讓我確認金額」的那些）。
 ///
@@ -28,26 +29,28 @@ class RecurringConfirmPage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('確認固定收支')),
-      body: first.isEmpty
-          ? const Center(child: Text('沒有等待確認的固定收支'))
-          : ListView(
-              padding: const EdgeInsets.only(bottom: 24),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Text(
-                    '確認這一期的金額後按「記入」；這一期不用記（例如沒有扣款）就按「略過」。',
-                    style: Theme.of(context).textTheme.bodySmall,
+      body: ReadableWidth(
+        child: first.isEmpty
+            ? const Center(child: Text('沒有等待確認的固定收支'))
+            : ListView(
+                padding: const EdgeInsets.only(bottom: 24),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(
+                      '確認這一期的金額後按「記入」；這一期不用記（例如沒有扣款）就按「略過」。',
+                      style: Theme.of(context).textTheme.bodySmall,
+                    ),
                   ),
-                ),
-                for (final p in first.values)
-                  _PendingCard(
-                    key: ValueKey('pending-${p.rule.id}-${p.date}'),
-                    pending: p,
-                    more: counts[p.rule.id]! - 1,
-                  ),
-              ],
-            ),
+                  for (final p in first.values)
+                    _PendingCard(
+                      key: ValueKey('pending-${p.rule.id}-${p.date}'),
+                      pending: p,
+                      more: counts[p.rule.id]! - 1,
+                    ),
+                ],
+              ),
+      ),
     );
   }
 }

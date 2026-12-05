@@ -8,6 +8,7 @@ import '../../core/money.dart';
 import '../../data/daos/accounts_dao.dart';
 import '../../data/database.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import 'account_groups_page.dart';
 
 /// 帳戶表單關閉時回傳的結果，用來顯示提示訊息。
@@ -100,216 +101,218 @@ class _AccountFormPageState extends ConsumerState<AccountFormPage> {
             ),
         ],
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            TextFormField(
-              key: const Key('account-name'),
-              controller: _nameController,
-              autofocus: !_isEditing,
-              maxLength: 30,
-              decoration: const InputDecoration(
-                labelText: '帳戶名稱',
-                hintText: '例如：薪轉戶、悠遊卡、某某信用卡',
-                border: OutlineInputBorder(),
+      body: ReadableWidth(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              TextFormField(
+                key: const Key('account-name'),
+                controller: _nameController,
+                autofocus: !_isEditing,
+                maxLength: 30,
+                decoration: const InputDecoration(
+                  labelText: '帳戶名稱',
+                  hintText: '例如：薪轉戶、悠遊卡、某某信用卡',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (text) =>
+                    (text ?? '').trim().isEmpty ? '請輸入帳戶名稱' : null,
               ),
-              validator: (text) =>
-                  (text ?? '').trim().isEmpty ? '請輸入帳戶名稱' : null,
-            ),
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Text('群組', style: theme.textTheme.titleSmall),
-                const Spacer(),
-                TextButton.icon(
-                  onPressed: () async {
-                    final id = await showAccountGroupDialog(context, ref);
-                    if (id != null && mounted) setState(() => _groupId = id);
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text('群組', style: theme.textTheme.titleSmall),
+                  const Spacer(),
+                  TextButton.icon(
+                    onPressed: () async {
+                      final id = await showAccountGroupDialog(context, ref);
+                      if (id != null && mounted) setState(() => _groupId = id);
+                    },
+                    icon: const Icon(Icons.add),
+                    label: const Text('新增群組'),
+                  ),
+                ],
+              ),
+              Wrap(
+                key: const Key('account-groups'),
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final g in groups)
+                    ChoiceChip(
+                      avatar: Icon(iconForAccountGroup(g.icon)),
+                      label: Text(g.name),
+                      selected: g.id == _groupId,
+                      showCheckmark: false,
+                      onSelected: (_) => setState(() => _groupId = g.id),
+                    ),
+                ],
+              ),
+              const SizedBox(height: 16),
+              DropdownButtonFormField<String>(
+                key: const Key('account-currency'),
+                initialValue: _currency,
+                isExpanded: true,
+                decoration: InputDecoration(
+                  labelText: '幣別',
+                  border: const OutlineInputBorder(),
+                  helperText: _inUse ? '已有紀錄或固定收支的帳戶不能改幣別' : null,
+                ),
+                items: [
+                  for (final c in currencies)
+                    DropdownMenuItem(value: c.code, child: Text(c.label)),
+                ],
+                onChanged: _inUse
+                    ? null
+                    : (code) => setState(() => _currency = code!),
+              ),
+              if (isForeign) ...[
+                const SizedBox(height: 16),
+                TextFormField(
+                  key: const Key('exchange-rate'),
+                  controller: _rateController,
+                  keyboardType: const TextInputType.numberWithOptions(
+                    decimal: true,
+                  ),
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  ],
+                  decoration: InputDecoration(
+                    labelText: '匯率：1 ${currency.code} 等於多少台幣',
+                    hintText: '例如 0.21',
+                    helperText: '自己填，用來換算總資產和統計；之後可以隨時修改',
+                    border: const OutlineInputBorder(),
+                  ),
+                  validator: (text) {
+                    final rate = double.tryParse((text ?? '').trim());
+                    return rate == null || rate <= 0 ? '請輸入大於 0 的匯率' : null;
                   },
-                  icon: const Icon(Icons.add),
-                  label: const Text('新增群組'),
                 ),
               ],
-            ),
-            Wrap(
-              key: const Key('account-groups'),
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final g in groups)
-                  ChoiceChip(
-                    avatar: Icon(iconForAccountGroup(g.icon)),
-                    label: Text(g.name),
-                    selected: g.id == _groupId,
-                    showCheckmark: false,
-                    onSelected: (_) => setState(() => _groupId = g.id),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            DropdownButtonFormField<String>(
-              key: const Key('account-currency'),
-              initialValue: _currency,
-              isExpanded: true,
-              decoration: InputDecoration(
-                labelText: '幣別',
-                border: const OutlineInputBorder(),
-                helperText: _inUse ? '已有紀錄或固定收支的帳戶不能改幣別' : null,
-              ),
-              items: [
-                for (final c in currencies)
-                  DropdownMenuItem(value: c.code, child: Text(c.label)),
-              ],
-              onChanged: _inUse
-                  ? null
-                  : (code) => setState(() => _currency = code!),
-            ),
-            if (isForeign) ...[
               const SizedBox(height: 16),
               TextFormField(
-                key: const Key('exchange-rate'),
-                controller: _rateController,
-                keyboardType: const TextInputType.numberWithOptions(
-                  decimal: true,
+                key: const Key('initial-balance'),
+                controller: _balanceController,
+                keyboardType: TextInputType.numberWithOptions(
+                  signed: true,
+                  decimal: isForeign,
                 ),
                 inputFormatters: [
-                  FilteringTextInputFormatter.allow(RegExp(r'[0-9.]')),
+                  FilteringTextInputFormatter.allow(
+                    isForeign
+                        ? RegExp(r'^-?\d{0,9}(\.\d{0,2})?')
+                        : RegExp(r'^-?\d{0,9}'),
+                  ),
                 ],
                 decoration: InputDecoration(
-                  labelText: '匯率：1 ${currency.code} 等於多少台幣',
-                  hintText: '例如 0.21',
-                  helperText: '自己填，用來換算總資產和統計；之後可以隨時修改',
+                  labelText: '期初餘額',
+                  prefixText: '${currency.symbol} ',
+                  helperText:
+                      '開始記帳時這個帳戶裡有多少錢，不填就是 0。'
+                      '信用卡欠款等負債請輸入負數，例如 -5000',
+                  helperMaxLines: 3,
                   border: const OutlineInputBorder(),
                 ),
                 validator: (text) {
-                  final rate = double.tryParse((text ?? '').trim());
-                  return rate == null || rate <= 0 ? '請輸入大於 0 的匯率' : null;
+                  final value = (text ?? '').trim();
+                  if (value.isEmpty || value == '-') return null; // 不填 = 0
+                  return parseAmount(value, _currency) == null
+                      ? (isForeign ? '請輸入金額（最多兩位小數）' : '請輸入整數金額')
+                      : null;
                 },
               ),
-            ],
-            const SizedBox(height: 16),
-            TextFormField(
-              key: const Key('initial-balance'),
-              controller: _balanceController,
-              keyboardType: TextInputType.numberWithOptions(
-                signed: true,
-                decimal: isForeign,
-              ),
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(
-                  isForeign
-                      ? RegExp(r'^-?\d{0,9}(\.\d{0,2})?')
-                      : RegExp(r'^-?\d{0,9}'),
-                ),
-              ],
-              decoration: InputDecoration(
-                labelText: '期初餘額',
-                prefixText: '${currency.symbol} ',
-                helperText:
-                    '開始記帳時這個帳戶裡有多少錢，不填就是 0。'
-                    '信用卡欠款等負債請輸入負數，例如 -5000',
-                helperMaxLines: 3,
-                border: const OutlineInputBorder(),
-              ),
-              validator: (text) {
-                final value = (text ?? '').trim();
-                if (value.isEmpty || value == '-') return null; // 不填 = 0
-                return parseAmount(value, _currency) == null
-                    ? (isForeign ? '請輸入金額（最多兩位小數）' : '請輸入整數金額')
-                    : null;
-              },
-            ),
-            const SizedBox(height: 8),
-            SwitchListTile(
-              key: const Key('include-in-total'),
-              contentPadding: EdgeInsets.zero,
-              title: const Text('計入總資產'),
-              subtitle: const Text('關掉的話，帳戶照常顯示餘額，但不算進淨資產、資產、負債'),
-              value: _includeInTotal,
-              onChanged: (v) => setState(() => _includeInTotal = v),
-            ),
-            const SizedBox(height: 8),
-            Text('帳號或識別文字', style: theme.textTheme.titleSmall),
-            Text(
-              '例如帳號末 4 碼「1234」。截圖匯入時，AI 看到截圖上的帳號就知道是這個帳戶；'
-              '匯入時選過的對應也會出現在這裡。',
-              style: theme.textTheme.bodySmall,
-            ),
-            const SizedBox(height: 4),
-            Wrap(
-              key: const Key('account-aliases'),
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                for (final alias in _aliases)
-                  InputChip(
-                    label: Text(alias),
-                    onDeleted: () => setState(() => _aliases.remove(alias)),
-                    deleteButtonTooltipMessage: '移除「$alias」',
-                  ),
-                ActionChip(
-                  key: const Key('add-alias'),
-                  avatar: const Icon(Icons.add),
-                  label: const Text('新增'),
-                  onPressed: _addAlias,
-                ),
-              ],
-            ),
-            if (account != null) ...[
               const SizedBox(height: 8),
-              // 金額放在標題下方、太長就縮小：外幣 9 位數加上放大字體時，
-              // 放在 ListTile 的 trailing 會把整列擠爆。
-              Text('目前餘額（期初餘額加上所有收支與轉帳）', style: theme.textTheme.bodyMedium),
-              FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerLeft,
-                child: Text(
-                  account.format(widget.initial!.balance),
-                  key: const Key('current-balance'),
-                  style: theme.textTheme.titleLarge,
-                ),
-              ),
-              if (account.isForeign)
-                Text(
-                  '約 ${formatMoneyWithSign(widget.initial!.twdBalance)}（依目前的匯率）',
-                  style: theme.textTheme.bodySmall,
-                ),
-            ],
-            const SizedBox(height: 16),
-            FilledButton(
-              onPressed: _busy ? null : _save,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
-              ),
-              child: const Text('儲存'),
-            ),
-            if (account != null) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _busy
-                    ? null
-                    : () => _setArchived(!account.isArchived),
-                style: OutlinedButton.styleFrom(
-                  minimumSize: const Size.fromHeight(48),
-                ),
-                icon: Icon(
-                  account.isArchived
-                      ? Icons.unarchive_outlined
-                      : Icons.archive_outlined,
-                ),
-                label: Text(account.isArchived ? '取消封存' : '封存帳戶'),
+              SwitchListTile(
+                key: const Key('include-in-total'),
+                contentPadding: EdgeInsets.zero,
+                title: const Text('計入總資產'),
+                subtitle: const Text('關掉的話，帳戶照常顯示餘額，但不算進淨資產、資產、負債'),
+                value: _includeInTotal,
+                onChanged: (v) => setState(() => _includeInTotal = v),
               ),
               const SizedBox(height: 8),
+              Text('帳號或識別文字', style: theme.textTheme.titleSmall),
               Text(
-                account.isArchived
-                    ? '取消封存後，這個帳戶會重新出現在記帳的選單裡。'
-                    : '封存後，這個帳戶不會出現在記帳的選單裡，但舊紀錄和餘額都會保留。',
+                '例如帳號末 4 碼「1234」。截圖匯入時，AI 看到截圖上的帳號就知道是這個帳戶；'
+                '匯入時選過的對應也會出現在這裡。',
                 style: theme.textTheme.bodySmall,
               ),
+              const SizedBox(height: 4),
+              Wrap(
+                key: const Key('account-aliases'),
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  for (final alias in _aliases)
+                    InputChip(
+                      label: Text(alias),
+                      onDeleted: () => setState(() => _aliases.remove(alias)),
+                      deleteButtonTooltipMessage: '移除「$alias」',
+                    ),
+                  ActionChip(
+                    key: const Key('add-alias'),
+                    avatar: const Icon(Icons.add),
+                    label: const Text('新增'),
+                    onPressed: _addAlias,
+                  ),
+                ],
+              ),
+              if (account != null) ...[
+                const SizedBox(height: 8),
+                // 金額放在標題下方、太長就縮小：外幣 9 位數加上放大字體時，
+                // 放在 ListTile 的 trailing 會把整列擠爆。
+                Text('目前餘額（期初餘額加上所有收支與轉帳）', style: theme.textTheme.bodyMedium),
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerLeft,
+                  child: Text(
+                    account.format(widget.initial!.balance),
+                    key: const Key('current-balance'),
+                    style: theme.textTheme.titleLarge,
+                  ),
+                ),
+                if (account.isForeign)
+                  Text(
+                    '約 ${formatMoneyWithSign(widget.initial!.twdBalance)}（依目前的匯率）',
+                    style: theme.textTheme.bodySmall,
+                  ),
+              ],
+              const SizedBox(height: 16),
+              FilledButton(
+                onPressed: _busy ? null : _save,
+                style: FilledButton.styleFrom(
+                  minimumSize: const Size.fromHeight(48),
+                ),
+                child: const Text('儲存'),
+              ),
+              if (account != null) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _busy
+                      ? null
+                      : () => _setArchived(!account.isArchived),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  icon: Icon(
+                    account.isArchived
+                        ? Icons.unarchive_outlined
+                        : Icons.archive_outlined,
+                  ),
+                  label: Text(account.isArchived ? '取消封存' : '封存帳戶'),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  account.isArchived
+                      ? '取消封存後，這個帳戶會重新出現在記帳的選單裡。'
+                      : '封存後，這個帳戶不會出現在記帳的選單裡，但舊紀錄和餘額都會保留。',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

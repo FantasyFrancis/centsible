@@ -8,6 +8,7 @@ import '../categories/categories_page.dart';
 import 'records_summary.dart';
 import 'records_widgets.dart';
 import 'calendar_view.dart';
+import '../common/adaptive.dart';
 import '../common/month_switcher.dart';
 import 'transaction_form_page.dart';
 
@@ -50,13 +51,15 @@ class RecordsPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: entriesAsync.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('讀取失敗：$error')),
-        data: (entries) => switch (view) {
-          RecordsView.list => _RecordsList(entries: entries),
-          RecordsView.calendar => CalendarView(entries: entries),
-        },
+      body: ReadableWidth(
+        child: entriesAsync.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => Center(child: Text('讀取失敗：$error')),
+          data: (entries) => switch (view) {
+            RecordsView.list => _RecordsList(entries: entries),
+            RecordsView.calendar => CalendarView(entries: entries),
+          },
+        ),
       ),
     );
   }

@@ -8,6 +8,7 @@ import '../../data/import/ai_prompt.dart';
 import '../../data/import/import_parser.dart';
 import '../../data/import/import_service.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import 'import_page.dart';
 import 'import_preview_page.dart';
 
@@ -73,121 +74,125 @@ class _ScreenshotImportPageState extends ConsumerState<ScreenshotImportPage> {
     ref.watch(accountAliasesProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('截圖匯入')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          Card(
-            key: const Key('shot-privacy'),
-            margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            color: theme.colorScheme.errorContainer,
-            child: Padding(
-              padding: const EdgeInsets.all(16),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.privacy_tip_outlined,
-                    color: theme.colorScheme.onErrorContainer,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      '截圖和指令會傳給你使用的 AI 公司。指令裡有你的帳戶名稱和'
-                      '帳號末碼（如果有填）。傳之前，建議先裁掉或塗掉卡號、餘額和姓名；'
-                      '帳號留末幾碼就夠了，認得出是哪個帳戶。',
-                      style: TextStyle(
-                        color: theme.colorScheme.onErrorContainer,
+      body: ReadableWidth(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
+            Card(
+              key: const Key('shot-privacy'),
+              margin: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              color: theme.colorScheme.errorContainer,
+              child: Padding(
+                padding: const EdgeInsets.all(16),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.privacy_tip_outlined,
+                      color: theme.colorScheme.onErrorContainer,
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        '截圖和指令會傳給你使用的 AI 公司。指令裡有你的帳戶名稱和'
+                        '帳號末碼（如果有填）。傳之前，建議先裁掉或塗掉卡號、餘額和姓名；'
+                        '帳號留末幾碼就夠了，認得出是哪個帳戶。',
+                        style: TextStyle(
+                          color: theme.colorScheme.onErrorContainer,
+                        ),
                       ),
                     ),
+                  ],
+                ),
+              ),
+            ),
+            const _Step(
+              number: 1,
+              title: '選帳戶，複製指令',
+              text: '指令裡有你的分類清單，AI 只會用這些分類。',
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: DropdownButtonFormField<int>(
+                key: const Key('shot-account'),
+                initialValue: _accountId,
+                isExpanded: true,
+                decoration: const InputDecoration(labelText: '這批截圖是哪個帳戶的'),
+                items: [
+                  for (final a in accounts)
+                    DropdownMenuItem(
+                      value: a.id,
+                      child: Text(a.name, overflow: TextOverflow.ellipsis),
+                    ),
+                ],
+                onChanged: (id) => setState(() => _accountId = id),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Wrap(
+                spacing: 8,
+                runSpacing: 4,
+                children: [
+                  FilledButton.icon(
+                    key: const Key('shot-copy'),
+                    onPressed: _account == null ? null : _copyPrompt,
+                    icon: const Icon(Icons.copy),
+                    label: const Text('複製指令'),
+                  ),
+                  OutlinedButton(
+                    key: const Key('shot-show-prompt'),
+                    onPressed: _account == null ? null : _showPrompt,
+                    child: const Text('看指令內容'),
                   ),
                 ],
               ),
             ),
-          ),
-          const _Step(
-            number: 1,
-            title: '選帳戶，複製指令',
-            text: '指令裡有你的分類清單，AI 只會用這些分類。',
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: DropdownButtonFormField<int>(
-              key: const Key('shot-account'),
-              initialValue: _accountId,
-              isExpanded: true,
-              decoration: const InputDecoration(labelText: '這批截圖是哪個帳戶的'),
-              items: [
-                for (final a in accounts)
-                  DropdownMenuItem(
-                    value: a.id,
-                    child: Text(a.name, overflow: TextOverflow.ellipsis),
+            const _Step(
+              number: 2,
+              title: '到 AI 聊天 App',
+              text:
+                  '例如 ChatGPT、Gemini 或 Claude：貼上指令，附上截圖（可以一次好幾張）後送出。'
+                  'AI 會回覆一段 CSV，把它複製下來。',
+            ),
+            const _Step(
+              number: 3,
+              title: '貼上 AI 的回覆',
+              text: 'CSV 前後的說明文字不用刪，會自動略過。',
+            ),
+            Padding(
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
+              child: TextField(
+                key: const Key('shot-reply'),
+                controller: _reply,
+                minLines: 4,
+                maxLines: 10,
+                style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
+                decoration: InputDecoration(
+                  hintText: '日期,類型,分類,子分類,帳戶,轉入帳戶,金額,備註\n…',
+                  border: const OutlineInputBorder(),
+                  suffixIcon: IconButton(
+                    key: const Key('shot-paste'),
+                    tooltip: '貼上',
+                    icon: const Icon(Icons.content_paste),
+                    onPressed: _paste,
                   ),
-              ],
-              onChanged: (id) => setState(() => _accountId = id),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Wrap(
-              spacing: 8,
-              runSpacing: 4,
-              children: [
-                FilledButton.icon(
-                  key: const Key('shot-copy'),
-                  onPressed: _account == null ? null : _copyPrompt,
-                  icon: const Icon(Icons.copy),
-                  label: const Text('複製指令'),
                 ),
-                OutlinedButton(
-                  key: const Key('shot-show-prompt'),
-                  onPressed: _account == null ? null : _showPrompt,
-                  child: const Text('看指令內容'),
-                ),
-              ],
-            ),
-          ),
-          const _Step(
-            number: 2,
-            title: '到 AI 聊天 App',
-            text:
-                '例如 ChatGPT、Gemini 或 Claude：貼上指令，附上截圖（可以一次好幾張）後送出。'
-                'AI 會回覆一段 CSV，把它複製下來。',
-          ),
-          const _Step(
-            number: 3,
-            title: '貼上 AI 的回覆',
-            text: 'CSV 前後的說明文字不用刪，會自動略過。',
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 8),
-            child: TextField(
-              key: const Key('shot-reply'),
-              controller: _reply,
-              minLines: 4,
-              maxLines: 10,
-              style: const TextStyle(fontFamily: 'monospace', fontSize: 13),
-              decoration: InputDecoration(
-                hintText: '日期,類型,分類,子分類,帳戶,轉入帳戶,金額,備註\n…',
-                border: const OutlineInputBorder(),
-                suffixIcon: IconButton(
-                  key: const Key('shot-paste'),
-                  tooltip: '貼上',
-                  icon: const Icon(Icons.content_paste),
-                  onPressed: _paste,
-                ),
+                onChanged: (_) => setState(() {}),
               ),
-              onChanged: (_) => setState(() {}),
             ),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: FilledButton(
-              key: const Key('shot-preview'),
-              onPressed: _busy || _reply.text.trim().isEmpty ? null : _preview,
-              child: const Text('下一步：預覽'),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: FilledButton(
+                key: const Key('shot-preview'),
+                onPressed: _busy || _reply.text.trim().isEmpty
+                    ? null
+                    : _preview,
+                child: const Text('下一步：預覽'),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

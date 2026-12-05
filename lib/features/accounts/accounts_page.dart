@@ -7,6 +7,7 @@ import '../../core/money.dart';
 import '../../data/daos/accounts_dao.dart';
 import '../../data/database.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import '../records/amount_text.dart';
 import '../records/records_page.dart';
 import 'account_detail_page.dart';
@@ -80,13 +81,15 @@ class AccountsPage extends ConsumerWidget {
           ),
         ],
       ),
-      body: switch ((balances, groups)) {
-        (AsyncData(value: final items), AsyncData(value: final groups)) =>
-          _AccountList(items: items, groups: groups, settings: settings),
-        (AsyncError(:final error), _) ||
-        (_, AsyncError(:final error)) => Center(child: Text('讀取失敗：$error')),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+      body: ReadableWidth(
+        child: switch ((balances, groups)) {
+          (AsyncData(value: final items), AsyncData(value: final groups)) =>
+            _AccountList(items: items, groups: groups, settings: settings),
+          (AsyncError(:final error), _) ||
+          (_, AsyncError(:final error)) => Center(child: Text('讀取失敗：$error')),
+          _ => const Center(child: CircularProgressIndicator()),
+        },
+      ),
     );
   }
 }

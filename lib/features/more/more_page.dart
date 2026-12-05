@@ -7,6 +7,7 @@ import '../../core/app_info.dart';
 import '../../core/app_links.dart';
 import '../../providers.dart';
 import '../categories/categories_page.dart';
+import '../common/adaptive.dart';
 import '../recurring/recurring_page.dart';
 import 'appearance_settings.dart';
 import 'backup_page.dart';
@@ -32,111 +33,114 @@ class MorePage extends ConsumerWidget {
 
     return Scaffold(
       appBar: AppBar(title: const Text('更多')),
-      body: ListView(
-        children: [
-          const _GroupTitle('資料'),
-          ListTile(
-            leading: const Icon(Icons.backup_outlined),
-            title: const Text('備份與還原'),
-            subtitle: Text(
-              '上次備份：${describeLastBackup(last, today)}',
-              style: stale ? TextStyle(color: theme.colorScheme.error) : null,
-            ),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const BackupPage())),
-          ),
-          ListTile(
-            leading: const Icon(Icons.file_download_outlined),
-            title: const Text('匯入紀錄'),
-            subtitle: const Text('從其他記帳 App 或 CSV 檔匯入'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const ImportPage())),
-          ),
-          ListTile(
-            leading: const Icon(Icons.document_scanner_outlined),
-            title: const Text('截圖匯入'),
-            subtitle: const Text('銀行、信用卡的截圖，透過 AI 轉成紀錄'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ScreenshotImportPage()),
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.table_view_outlined),
-            title: const Text('匯出 CSV'),
-            subtitle: const Text('所有紀錄匯出成表格，可以用 Excel、Google 試算表打開'),
-            onTap: () => _exportCsv(context, ref),
-          ),
-          const Divider(),
-          const _GroupTitle('記帳設定'),
-          ListTile(
-            leading: const Icon(Icons.event_repeat_outlined),
-            title: const Text('固定收支'),
-            subtitle: Text(_recurringSummary(ref)),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const RecurringPage())),
-          ),
-          ListTile(
-            leading: const Icon(Icons.category_outlined),
-            title: const Text('分類管理'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(
-              context,
-            ).push(MaterialPageRoute(builder: (_) => const CategoriesPage())),
-          ),
-          const Divider(),
-          const _GroupTitle('外觀'),
-          ListTile(
-            key: const Key('appearance-tile'),
-            leading: const Icon(Icons.dark_mode_outlined),
-            title: const Text('深色模式'),
-            subtitle: Text(ref.watch(themeModeProvider).label),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => _chooseThemeMode(context, ref),
-          ),
-          const Divider(),
-          const _GroupTitle('關於'),
-          ListTile(
-            leading: const Icon(Icons.info_outline),
-            title: const Text('關於上帳了'),
-            subtitle: const Text('版本 $appVersion'),
-            onTap: () => showAboutDialog(
-              context: context,
-              applicationName: '上帳了',
-              applicationVersion: appVersion,
-              applicationIcon: Image.asset(
-                'assets/app_icon.png',
-                width: 48,
-                height: 48,
+      body: ReadableWidth(
+        child: ListView(
+          children: [
+            const _GroupTitle('資料'),
+            ListTile(
+              leading: const Icon(Icons.backup_outlined),
+              title: const Text('備份與還原'),
+              subtitle: Text(
+                '上次備份：${describeLastBackup(last, today)}',
+                style: stale ? TextStyle(color: theme.colorScheme.error) : null,
               ),
-              applicationLegalese:
-                  '記帳資料存在這支手機裡，「上帳了」不會把它傳到任何伺服器。'
-                  'Android 的自動備份會存一份到你自己的 Google 雲端硬碟。\n'
-                  '按「查看授權」可以看到 App 用到的開放原始碼套件。',
-            ),
-          ),
-          // 還沒設定 GitHub 網址時不顯示（core/app_links.dart）。
-          if (ref.watch(appLinksProvider) case final links?) ...[
-            ListTile(
-              key: const Key('privacy-policy'),
-              leading: const Icon(Icons.privacy_tip_outlined),
-              title: const Text('隱私權政策'),
-              trailing: const Icon(Icons.open_in_new),
-              onTap: () => _openLink(context, ref, links.privacyPolicy),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const BackupPage())),
             ),
             ListTile(
-              key: const Key('feedback'),
-              leading: const Icon(Icons.feedback_outlined),
-              title: const Text('意見回饋'),
-              subtitle: const Text('在 GitHub 回報問題或提出建議'),
-              trailing: const Icon(Icons.open_in_new),
-              onTap: () => _openLink(context, ref, links.feedback),
+              leading: const Icon(Icons.file_download_outlined),
+              title: const Text('匯入紀錄'),
+              subtitle: const Text('從其他記帳 App 或 CSV 檔匯入'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const ImportPage())),
             ),
+            ListTile(
+              leading: const Icon(Icons.document_scanner_outlined),
+              title: const Text('截圖匯入'),
+              subtitle: const Text('銀行、信用卡的截圖，透過 AI 轉成紀錄'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ScreenshotImportPage()),
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.table_view_outlined),
+              title: const Text('匯出 CSV'),
+              subtitle: const Text('所有紀錄匯出成表格，可以用 Excel、Google 試算表打開'),
+              onTap: () => _exportCsv(context, ref),
+            ),
+            const Divider(),
+            const _GroupTitle('記帳設定'),
+            ListTile(
+              leading: const Icon(Icons.event_repeat_outlined),
+              title: const Text('固定收支'),
+              subtitle: Text(_recurringSummary(ref)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const RecurringPage())),
+            ),
+            ListTile(
+              leading: const Icon(Icons.category_outlined),
+              title: const Text('分類管理'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const CategoriesPage())),
+            ),
+            const Divider(),
+            const _GroupTitle('外觀'),
+            ListTile(
+              key: const Key('appearance-tile'),
+              leading: const Icon(Icons.dark_mode_outlined),
+              title: const Text('深色模式'),
+              subtitle: Text(ref.watch(themeModeProvider).label),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => _chooseThemeMode(context, ref),
+            ),
+            const Divider(),
+            const _GroupTitle('關於'),
+            ListTile(
+              leading: const Icon(Icons.info_outline),
+              title: const Text('關於上帳了'),
+              subtitle: const Text('版本 $appVersion'),
+              onTap: () => showAboutDialog(
+                context: context,
+                applicationName: '上帳了',
+                applicationVersion: appVersion,
+                applicationIcon: Image.asset(
+                  'assets/app_icon.png',
+                  width: 48,
+                  height: 48,
+                ),
+                applicationLegalese:
+                    '記帳資料存在這支手機裡，「上帳了」不會把它傳到任何伺服器。'
+                    'Android 的自動備份會存一份到你自己的 Google 雲端硬碟。\n'
+                    '按「查看授權」可以看到 App 用到的開放原始碼套件。',
+              ),
+            ),
+            // 還沒設定 GitHub 網址時不顯示（core/app_links.dart）。
+            if (ref.watch(appLinksProvider) case final links?) ...[
+              ListTile(
+                key: const Key('privacy-policy'),
+                leading: const Icon(Icons.privacy_tip_outlined),
+                title: const Text('隱私權政策'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => _openLink(context, ref, links.privacyPolicy),
+              ),
+              ListTile(
+                key: const Key('feedback'),
+                leading: const Icon(Icons.feedback_outlined),
+                title: const Text('意見回饋'),
+                subtitle: const Text('在 GitHub 回報問題或提出建議'),
+                trailing: const Icon(Icons.open_in_new),
+                onTap: () => _openLink(context, ref, links.feedback),
+              ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

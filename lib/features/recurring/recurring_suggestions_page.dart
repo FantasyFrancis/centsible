@@ -7,6 +7,7 @@ import '../../data/database.dart';
 import '../../data/recurring/schedule.dart';
 import '../../data/recurring/suggestions.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import '../records/amount_text.dart';
 import 'recurring_page.dart';
 import 'recurring_seed.dart';
@@ -30,26 +31,28 @@ class RecurringSuggestionsPage extends ConsumerWidget {
     final suggestions = ref.watch(recurringSuggestionsProvider);
     return Scaffold(
       appBar: AppBar(title: const Text('可能的固定收支')),
-      body: suggestions.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('讀取失敗：$error')),
-        data: (list) => ListView(
-          padding: const EdgeInsets.only(bottom: 24),
-          children: [
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Text(
-                list.isEmpty
-                    ? '最近 12 個月的紀錄裡，沒有找到每個月固定出現的收支。'
-                    : '最近 12 個月裡，每個月差不多同一天出現一次的紀錄。'
-                          '點一項會打開新增固定收支的表單，內容已經填好，確認後儲存。'
-                          '不是固定收支的不用理它。',
-                style: Theme.of(context).textTheme.bodySmall,
+      body: ReadableWidth(
+        child: suggestions.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => Center(child: Text('讀取失敗：$error')),
+          data: (list) => ListView(
+            padding: const EdgeInsets.only(bottom: 24),
+            children: [
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(
+                  list.isEmpty
+                      ? '最近 12 個月的紀錄裡，沒有找到每個月固定出現的收支。'
+                      : '最近 12 個月裡，每個月差不多同一天出現一次的紀錄。'
+                            '點一項會打開新增固定收支的表單，內容已經填好，確認後儲存。'
+                            '不是固定收支的不用理它。',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
-            ),
-            for (final (i, s) in list.indexed)
-              _SuggestionTile(key: ValueKey('suggestion-$i'), suggestion: s),
-          ],
+              for (final (i, s) in list.indexed)
+                _SuggestionTile(key: ValueKey('suggestion-$i'), suggestion: s),
+            ],
+          ),
         ),
       ),
     );

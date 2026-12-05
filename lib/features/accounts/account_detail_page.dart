@@ -5,6 +5,7 @@ import '../../core/currency.dart';
 import '../../data/daos/accounts_dao.dart';
 import '../../data/daos/transactions_dao.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import '../common/month_switcher.dart';
 import '../records/amount_text.dart';
 import '../records/records_widgets.dart';
@@ -62,15 +63,21 @@ class _AccountDetailPageState extends ConsumerState<AccountDetailPage> {
             ),
         ],
       ),
-      body: switch ((balances, entries)) {
-        (AsyncError(:final error), _) ||
-        (_, AsyncError(:final error)) => Center(child: Text('讀取失敗：$error')),
-        (AsyncData(), AsyncData()) when item == null => const Center(
-          child: Text('找不到這個帳戶'),
-        ),
-        (AsyncData(), AsyncData(value: final list)) => _body(item!, list, hide),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+      body: ReadableWidth(
+        child: switch ((balances, entries)) {
+          (AsyncError(:final error), _) ||
+          (_, AsyncError(:final error)) => Center(child: Text('讀取失敗：$error')),
+          (AsyncData(), AsyncData()) when item == null => const Center(
+            child: Text('找不到這個帳戶'),
+          ),
+          (AsyncData(), AsyncData(value: final list)) => _body(
+            item!,
+            list,
+            hide,
+          ),
+          _ => const Center(child: CircularProgressIndicator()),
+        },
+      ),
     );
   }
 

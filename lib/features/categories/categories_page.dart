@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/category_icons.dart';
 import '../../data/database.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import 'category_form_page.dart';
 
 /// 分類管理：支出、收入兩個分頁，可以拖拉排序、點擊編輯、新增。
@@ -28,11 +29,13 @@ class CategoriesPage extends StatelessWidget {
             ],
           ),
         ),
-        body: const TabBarView(
-          children: [
-            _CategoryList(type: CategoryType.expense),
-            _CategoryList(type: CategoryType.income),
-          ],
+        body: ReadableWidth(
+          child: TabBarView(
+            children: [
+              _CategoryList(type: CategoryType.expense),
+              _CategoryList(type: CategoryType.income),
+            ],
+          ),
         ),
         // Builder：取得 DefaultTabController 底下的 context，才讀得到目前的分頁。
         floatingActionButton: Builder(

@@ -8,6 +8,7 @@ import '../../core/local_date.dart';
 import '../../data/database.dart';
 import '../../data/recurring/schedule.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import '../records/amount_text.dart';
 import '../records/transaction_form_page.dart';
 import 'recurring_confirm_page.dart';
@@ -68,41 +69,43 @@ class RecurringPage extends ConsumerWidget {
         onPressed: () => openRecurringForm(context),
         child: const Icon(Icons.add),
       ),
-      body: rules.when(
-        loading: () => const Center(child: CircularProgressIndicator()),
-        error: (error, _) => Center(child: Text('讀取失敗：$error')),
-        data: (rules) => ListView(
-          padding: const EdgeInsets.only(bottom: 88),
-          children: [
-            if (pending.isNotEmpty)
-              Card(
-                margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                child: ListTile(
-                  leading: const Icon(Icons.notifications_active_outlined),
-                  title: Text('${pending.length} 筆到期，等你確認金額'),
-                  trailing: const Icon(Icons.chevron_right),
-                  onTap: () => Navigator.of(context).push(
-                    MaterialPageRoute(
-                      builder: (_) => const RecurringConfirmPage(),
+      body: ReadableWidth(
+        child: rules.when(
+          loading: () => const Center(child: CircularProgressIndicator()),
+          error: (error, _) => Center(child: Text('讀取失敗：$error')),
+          data: (rules) => ListView(
+            padding: const EdgeInsets.only(bottom: 88),
+            children: [
+              if (pending.isNotEmpty)
+                Card(
+                  margin: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                  child: ListTile(
+                    leading: const Icon(Icons.notifications_active_outlined),
+                    title: Text('${pending.length} 筆到期，等你確認金額'),
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => const RecurringConfirmPage(),
+                      ),
                     ),
                   ),
                 ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                child: Text(
+                  '每月的車貸、訂閱、薪水這類固定的收支，設定好之後，'
+                  '打開 App 時會把到期的自動記入。右上角的燈泡可以從你的紀錄找出建議。',
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
               ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-              child: Text(
-                '每月的車貸、訂閱、薪水這類固定的收支，設定好之後，'
-                '打開 App 時會把到期的自動記入。右上角的燈泡可以從你的紀錄找出建議。',
-                style: Theme.of(context).textTheme.bodySmall,
-              ),
-            ),
-            if (rules.isEmpty)
-              const Padding(
-                padding: EdgeInsets.all(32),
-                child: Center(child: Text('還沒有固定收支')),
-              ),
-            for (final rule in rules) RecurringTile(rule: rule),
-          ],
+              if (rules.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.all(32),
+                  child: Center(child: Text('還沒有固定收支')),
+                ),
+              for (final rule in rules) RecurringTile(rule: rule),
+            ],
+          ),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import '../../core/category_icons.dart';
 import '../../data/daos/subcategories_dao.dart';
 import '../../data/database.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import 'subcategory_name_dialog.dart';
 
 /// 某個分類的子分類：新增、改名、隱藏、刪除、拖拉排序。
@@ -39,59 +40,64 @@ class _SubcategoriesPageState extends ConsumerState<SubcategoriesPage> {
         onPressed: _add,
         child: const Icon(Icons.add),
       ),
-      body: ref
-          .watch(subcategoriesProvider)
-          .when(
-            loading: () => const Center(child: CircularProgressIndicator()),
-            error: (error, _) => Center(child: Text('讀取失敗：$error')),
-            data: (grouped) {
-              final items =
-                  _pendingOrder ??
-                  grouped[category.id] ??
-                  const <Subcategory>[];
-              if (items.isEmpty) {
-                return const Center(child: Text('還沒有子分類，按右下角的按鈕新增'));
-              }
-              return ReorderableListView.builder(
-                buildDefaultDragHandles: false,
-                padding: const EdgeInsets.only(bottom: 88),
-                header: Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
-                  child: Text(
-                    '記帳時，選了「${category.name}」之後可以再選子分類，也可以不選。\n'
-                    '拖拉右側的把手調整順序，點子分類可以改名、隱藏或刪除。',
-                    style: Theme.of(context).textTheme.bodySmall,
-                  ),
-                ),
-                itemCount: items.length,
-                onReorderItem: (oldIndex, newIndex) =>
-                    _reorder(items, oldIndex, newIndex),
-                itemBuilder: (context, index) {
-                  final sub = items[index];
-                  final tile = ListTile(
-                    key: ValueKey(sub.id),
-                    leading: Icon(iconForCategory(category.icon), color: color),
-                    title: Text(sub.name),
-                    subtitle: sub.isHidden ? const Text('已隱藏') : null,
-                    trailing: ReorderableDragStartListener(
-                      index: index,
-                      child: const Padding(
-                        padding: EdgeInsets.all(8),
-                        child: Icon(Icons.drag_handle),
-                      ),
+      body: ReadableWidth(
+        child: ref
+            .watch(subcategoriesProvider)
+            .when(
+              loading: () => const Center(child: CircularProgressIndicator()),
+              error: (error, _) => Center(child: Text('讀取失敗：$error')),
+              data: (grouped) {
+                final items =
+                    _pendingOrder ??
+                    grouped[category.id] ??
+                    const <Subcategory>[];
+                if (items.isEmpty) {
+                  return const Center(child: Text('還沒有子分類，按右下角的按鈕新增'));
+                }
+                return ReorderableListView.builder(
+                  buildDefaultDragHandles: false,
+                  padding: const EdgeInsets.only(bottom: 88),
+                  header: Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 4),
+                    child: Text(
+                      '記帳時，選了「${category.name}」之後可以再選子分類，也可以不選。\n'
+                      '拖拉右側的把手調整順序，點子分類可以改名、隱藏或刪除。',
+                      style: Theme.of(context).textTheme.bodySmall,
                     ),
-                    onTap: () => _showActions(sub),
-                  );
-                  return KeyedSubtree(
-                    key: ValueKey(sub.id),
-                    child: sub.isHidden
-                        ? Opacity(opacity: 0.5, child: tile)
-                        : tile,
-                  );
-                },
-              );
-            },
-          ),
+                  ),
+                  itemCount: items.length,
+                  onReorderItem: (oldIndex, newIndex) =>
+                      _reorder(items, oldIndex, newIndex),
+                  itemBuilder: (context, index) {
+                    final sub = items[index];
+                    final tile = ListTile(
+                      key: ValueKey(sub.id),
+                      leading: Icon(
+                        iconForCategory(category.icon),
+                        color: color,
+                      ),
+                      title: Text(sub.name),
+                      subtitle: sub.isHidden ? const Text('已隱藏') : null,
+                      trailing: ReorderableDragStartListener(
+                        index: index,
+                        child: const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Icon(Icons.drag_handle),
+                        ),
+                      ),
+                      onTap: () => _showActions(sub),
+                    );
+                    return KeyedSubtree(
+                      key: ValueKey(sub.id),
+                      child: sub.isHidden
+                          ? Opacity(opacity: 0.5, child: tile)
+                          : tile,
+                    );
+                  },
+                );
+              },
+            ),
+      ),
     );
   }
 

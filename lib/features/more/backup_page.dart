@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/money.dart';
 import '../../data/backup/backup_file.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import 'backup_providers.dart';
 
 /// 備份與還原。
@@ -39,81 +40,83 @@ class _BackupPageState extends ConsumerState<BackupPage> {
               )
             : null,
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          Card(
-            key: const Key('last-backup-card'),
-            color: stale
-                ? theme.colorScheme.errorContainer
-                : theme.colorScheme.secondaryContainer,
-            child: ListTile(
-              leading: Icon(stale ? Icons.warning_amber : Icons.verified),
-              title: Text('上次備份：${describeLastBackup(last, today)}'),
-              subtitle: stale
-                  ? const Text('「上帳了」的資料只存在這支手機裡。建議定期備份到雲端硬碟。')
-                  : null,
-            ),
-          ),
-          const SizedBox(height: 24),
-          _SectionTitle('備份'),
-          const Text('把所有資料存成一個檔案。建議存到雲端硬碟，手機遺失、壞掉或換手機時才救得回來。'),
-          const SizedBox(height: 12),
-          Wrap(
-            spacing: 12,
-            runSpacing: 8,
-            children: [
-              FilledButton.icon(
-                onPressed: _busy ? null : () => _backup(share: true),
-                icon: const Icon(Icons.share),
-                label: const Text('分享備份檔'),
-              ),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => _backup(share: false),
-                icon: const Icon(Icons.save_alt),
-                label: const Text('存到手機'),
-              ),
-            ],
-          ),
-          const SizedBox(height: 32),
-          _SectionTitle('還原'),
-          const Text('從備份檔還原。目前手機上的資料會被備份檔的內容取代。'),
-          const SizedBox(height: 12),
-          Align(
-            alignment: AlignmentDirectional.centerStart,
-            child: OutlinedButton.icon(
-              onPressed: _busy ? null : _pickAndRestore,
-              icon: const Icon(Icons.restore),
-              label: const Text('選擇備份檔'),
-            ),
-          ),
-          if (undoTime != null) ...[
-            const SizedBox(height: 16),
+      body: ReadableWidth(
+        child: ListView(
+          padding: const EdgeInsets.all(16),
+          children: [
             Card(
-              key: const Key('undo-card'),
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('還原錯了嗎？', style: theme.textTheme.titleMedium),
-                    const SizedBox(height: 4),
-                    Text(
-                      '上次還原前的資料保留在 '
-                      '${DateFormat('M月d日 HH:mm').format(undoTime)}，可以回到那時候。',
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: _busy ? null : _confirmUndo,
-                      icon: const Icon(Icons.undo),
-                      label: const Text('復原到還原前'),
-                    ),
-                  ],
+              key: const Key('last-backup-card'),
+              color: stale
+                  ? theme.colorScheme.errorContainer
+                  : theme.colorScheme.secondaryContainer,
+              child: ListTile(
+                leading: Icon(stale ? Icons.warning_amber : Icons.verified),
+                title: Text('上次備份：${describeLastBackup(last, today)}'),
+                subtitle: stale
+                    ? const Text('「上帳了」的資料只存在這支手機裡。建議定期備份到雲端硬碟。')
+                    : null,
+              ),
+            ),
+            const SizedBox(height: 24),
+            _SectionTitle('備份'),
+            const Text('把所有資料存成一個檔案。建議存到雲端硬碟，手機遺失、壞掉或換手機時才救得回來。'),
+            const SizedBox(height: 12),
+            Wrap(
+              spacing: 12,
+              runSpacing: 8,
+              children: [
+                FilledButton.icon(
+                  onPressed: _busy ? null : () => _backup(share: true),
+                  icon: const Icon(Icons.share),
+                  label: const Text('分享備份檔'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _backup(share: false),
+                  icon: const Icon(Icons.save_alt),
+                  label: const Text('存到手機'),
+                ),
+              ],
+            ),
+            const SizedBox(height: 32),
+            _SectionTitle('還原'),
+            const Text('從備份檔還原。目前手機上的資料會被備份檔的內容取代。'),
+            const SizedBox(height: 12),
+            Align(
+              alignment: AlignmentDirectional.centerStart,
+              child: OutlinedButton.icon(
+                onPressed: _busy ? null : _pickAndRestore,
+                icon: const Icon(Icons.restore),
+                label: const Text('選擇備份檔'),
+              ),
+            ),
+            if (undoTime != null) ...[
+              const SizedBox(height: 16),
+              Card(
+                key: const Key('undo-card'),
+                child: Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('還原錯了嗎？', style: theme.textTheme.titleMedium),
+                      const SizedBox(height: 4),
+                      Text(
+                        '上次還原前的資料保留在 '
+                        '${DateFormat('M月d日 HH:mm').format(undoTime)}，可以回到那時候。',
+                      ),
+                      const SizedBox(height: 8),
+                      TextButton.icon(
+                        onPressed: _busy ? null : _confirmUndo,
+                        icon: const Icon(Icons.undo),
+                        label: const Text('復原到還原前'),
+                      ),
+                    ],
+                  ),
                 ),
               ),
-            ),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

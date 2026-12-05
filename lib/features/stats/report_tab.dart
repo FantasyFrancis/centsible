@@ -6,6 +6,7 @@ import '../../core/memo.dart';
 import '../../data/daos/transactions_dao.dart';
 import '../../data/database.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import '../records/amount_text.dart';
 import 'period_picker.dart';
 import 'stats_data.dart';
@@ -62,15 +63,22 @@ class _ReportTabState extends ConsumerState<ReportTab> {
           padding: const EdgeInsets.only(bottom: 24),
           children: [
             const PeriodPicker(),
-            _SummaryCard(total: total),
-            _MonthlyTable(
-              buckets: buckets,
-              rows: rows,
-              total: total,
-              onTap: (b) => widget.onShowMonth(b.month),
+            // 大螢幕：總覽和每月明細在左、分類排行在右（階段 17）。
+            TwoColumns(
+              first: Column(
+                children: [
+                  _SummaryCard(total: total),
+                  _MonthlyTable(
+                    buckets: buckets,
+                    rows: rows,
+                    total: total,
+                    onTap: (b) => widget.onShowMonth(b.month),
+                  ),
+                ],
+              ),
+              divider: const Divider(height: 32),
+              second: _ranking(inPeriod),
             ),
-            const Divider(height: 32),
-            _ranking(inPeriod),
           ],
         );
       },

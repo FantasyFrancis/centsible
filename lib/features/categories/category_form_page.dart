@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/category_icons.dart';
 import '../../data/database.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import 'subcategories_page.dart';
 
 /// 分類表單關閉時回傳的結果，用來顯示提示訊息。
@@ -74,115 +75,121 @@ class _CategoryFormPageState extends ConsumerState<CategoryFormPage> {
             ),
         ],
       ),
-      body: Form(
-        key: _formKey,
-        child: ListView(
-          padding: const EdgeInsets.all(16),
-          children: [
-            // 預覽：選圖示、顏色、改名稱時即時看到效果。
-            Center(
-              child: Column(
+      body: ReadableWidth(
+        child: Form(
+          key: _formKey,
+          child: ListView(
+            padding: const EdgeInsets.all(16),
+            children: [
+              // 預覽：選圖示、顏色、改名稱時即時看到效果。
+              Center(
+                child: Column(
+                  children: [
+                    CircleAvatar(
+                      radius: 32,
+                      backgroundColor: color.withValues(alpha: 0.15),
+                      child: Icon(
+                        iconForCategory(_icon),
+                        color: color,
+                        size: 32,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      _nameController.text.trim().isEmpty
+                          ? '分類名稱'
+                          : _nameController.text.trim(),
+                      style: theme.textTheme.titleMedium,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 16),
+              TextFormField(
+                key: const Key('category-name'),
+                controller: _nameController,
+                autofocus: !_isEditing,
+                maxLength: 20,
+                decoration: const InputDecoration(
+                  labelText: '名稱',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (text) =>
+                    (text ?? '').trim().isEmpty ? '請輸入分類名稱' : null,
+              ),
+              if (initial != null)
+                _SubcategoriesTile(category: initial, enabled: !_busy),
+              const SizedBox(height: 8),
+              Text('圖示', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 4,
+                runSpacing: 4,
                 children: [
-                  CircleAvatar(
-                    radius: 32,
-                    backgroundColor: color.withValues(alpha: 0.15),
-                    child: Icon(iconForCategory(_icon), color: color, size: 32),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    _nameController.text.trim().isEmpty
-                        ? '分類名稱'
-                        : _nameController.text.trim(),
-                    style: theme.textTheme.titleMedium,
-                  ),
+                  for (final entry in categoryIcons.entries)
+                    IconButton(
+                      key: ValueKey('icon-${entry.key}'),
+                      isSelected: entry.key == _icon,
+                      icon: Icon(entry.value),
+                      // 選到的圖示用分類顏色的淡色背景標示。
+                      style: IconButton.styleFrom(
+                        backgroundColor: entry.key == _icon
+                            ? color.withValues(alpha: 0.2)
+                            : null,
+                        foregroundColor: entry.key == _icon ? color : null,
+                      ),
+                      onPressed: () => setState(() => _icon = entry.key),
+                    ),
                 ],
               ),
-            ),
-            const SizedBox(height: 16),
-            TextFormField(
-              key: const Key('category-name'),
-              controller: _nameController,
-              autofocus: !_isEditing,
-              maxLength: 20,
-              decoration: const InputDecoration(
-                labelText: '名稱',
-                border: OutlineInputBorder(),
-              ),
-              validator: (text) =>
-                  (text ?? '').trim().isEmpty ? '請輸入分類名稱' : null,
-            ),
-            if (initial != null)
-              _SubcategoriesTile(category: initial, enabled: !_busy),
-            const SizedBox(height: 8),
-            Text('圖示', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 4,
-              runSpacing: 4,
-              children: [
-                for (final entry in categoryIcons.entries)
-                  IconButton(
-                    key: ValueKey('icon-${entry.key}'),
-                    isSelected: entry.key == _icon,
-                    icon: Icon(entry.value),
-                    // 選到的圖示用分類顏色的淡色背景標示。
-                    style: IconButton.styleFrom(
-                      backgroundColor: entry.key == _icon
-                          ? color.withValues(alpha: 0.2)
-                          : null,
-                      foregroundColor: entry.key == _icon ? color : null,
+              const SizedBox(height: 16),
+              Text('顏色', style: theme.textTheme.titleSmall),
+              const SizedBox(height: 8),
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (final c in categoryColors)
+                    _ColorDot(
+                      key: ValueKey('color-$c'),
+                      color: Color(c),
+                      selected: c == _color,
+                      onTap: () => setState(() => _color = c),
                     ),
-                    onPressed: () => setState(() => _icon = entry.key),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            Text('顏色', style: theme.textTheme.titleSmall),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final c in categoryColors)
-                  _ColorDot(
-                    key: ValueKey('color-$c'),
-                    color: Color(c),
-                    selected: c == _color,
-                    onTap: () => setState(() => _color = c),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 24),
-            FilledButton(
-              onPressed: _busy ? null : _save,
-              style: FilledButton.styleFrom(
-                minimumSize: const Size.fromHeight(48),
+                ],
               ),
-              child: const Text('儲存'),
-            ),
-            if (initial != null) ...[
-              const SizedBox(height: 12),
-              OutlinedButton.icon(
-                onPressed: _busy ? null : () => _setHidden(!initial.isHidden),
-                style: OutlinedButton.styleFrom(
+              const SizedBox(height: 24),
+              FilledButton(
+                onPressed: _busy ? null : _save,
+                style: FilledButton.styleFrom(
                   minimumSize: const Size.fromHeight(48),
                 ),
-                icon: Icon(
-                  initial.isHidden
-                      ? Icons.visibility_outlined
-                      : Icons.visibility_off_outlined,
+                child: const Text('儲存'),
+              ),
+              if (initial != null) ...[
+                const SizedBox(height: 12),
+                OutlinedButton.icon(
+                  onPressed: _busy ? null : () => _setHidden(!initial.isHidden),
+                  style: OutlinedButton.styleFrom(
+                    minimumSize: const Size.fromHeight(48),
+                  ),
+                  icon: Icon(
+                    initial.isHidden
+                        ? Icons.visibility_outlined
+                        : Icons.visibility_off_outlined,
+                  ),
+                  label: Text(initial.isHidden ? '取消隱藏' : '隱藏分類'),
                 ),
-                label: Text(initial.isHidden ? '取消隱藏' : '隱藏分類'),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                initial.isHidden
-                    ? '取消隱藏後，這個分類會重新出現在記帳的選單裡。'
-                    : '隱藏後，這個分類不會出現在記帳的選單裡，但舊紀錄照常顯示。',
-                style: theme.textTheme.bodySmall,
-              ),
+                const SizedBox(height: 8),
+                Text(
+                  initial.isHidden
+                      ? '取消隱藏後，這個分類會重新出現在記帳的選單裡。'
+                      : '隱藏後，這個分類不會出現在記帳的選單裡，但舊紀錄照常顯示。',
+                  style: theme.textTheme.bodySmall,
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

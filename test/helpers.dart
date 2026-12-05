@@ -55,7 +55,7 @@ class FakeUrlOpener implements UrlOpener {
 /// 測試裡固定的「現在」：testToday 的下午 3 點半。
 final testNow = DateTime(2026, 12, 2, 15, 30);
 
-/// 用手機大小（400×860）顯示整個 App，資料庫換成 [db]、今天固定為 [testToday]。
+/// 用手機大小（預設 400×860，iPad 測試會傳 [size]）顯示整個 App，資料庫換成 [db]、今天固定為 [testToday]。
 ///
 /// 分享、存檔、選檔案換成 [platform]（預設是什麼都不做的假實作），
 /// 上次備份時間存在記憶體裡的 [lastBackup]。
@@ -71,8 +71,9 @@ Future<void> pumpApp(
   AppLinks? links,
   FakeUrlOpener? urlOpener,
   DateTime? today,
+  Size size = const Size(400, 860),
 }) async {
-  tester.view.physicalSize = const Size(400, 860);
+  tester.view.physicalSize = size;
   tester.view.devicePixelRatio = 1;
   addTearDown(tester.view.reset);
 

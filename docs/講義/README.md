@@ -39,6 +39,7 @@
 | 14 | [階段14-收尾.md](階段14-收尾.md) | 自適應圖示與主題圖示、Material 3 深色配色、啟動前讀設定避免閃白、先量再改的效能調校、Memo 記憶化、TickerMode 暫停看不到的分頁、**整個專案的架構總覽** |
 | 15 | [階段15-發行準備.md](階段15-發行準備.md) | versionCode 與 split-per-abi、Play App Signing、Android 自動備份規則、url_launcher 與套件可見性、隱私權政策與資料安全性的一致、用測試程式產生商店截圖、公開前檢查 git 歷史、Markdown 轉 PDF |
 | 16 | [階段16-帳戶明細與轉帳對應.md](階段16-帳戶明細與轉帳對應.md) | 每筆之後的餘額（不存餘額、從頭累加）、某個月與全部紀錄、頁面自己的月份、抽出共用元件、資料庫版本 6（帳戶別名、cascade、upsert）、帳號末碼自動對應、預覽時改寫紀錄並保留指紋、改了對應就重算預覽、給 AI 的指令怎麼補資訊 |
+| 17 | [階段17-iPhone與iPad.md](階段17-iPhone與iPad.md) | 在 Linux 上產生 iOS 專案、Info.plist 與隱私清單、Xcode 專案要登記檔案、iOS 圖示不能透明、先讀套件原始碼再決定要不要改、依視窗寬度（不是裝置）切換版面、NavigationRail、tight 與 loose 約束、LayoutBuilder 量內容區、GitHub Actions 編譯未簽章 ipa、AltStore 與 iOS 的簽章 |
 
 ## 建議閱讀方式
 

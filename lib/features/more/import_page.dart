@@ -10,6 +10,7 @@ import '../../data/database.dart';
 import '../../data/import/import_parser.dart';
 import '../../data/import/import_service.dart';
 import '../../providers.dart';
+import '../common/adaptive.dart';
 import 'backup_page.dart';
 import 'backup_providers.dart';
 import 'import_preview_page.dart';
@@ -50,68 +51,70 @@ class _ImportPageState extends ConsumerState<ImportPage> {
 
     return Scaffold(
       appBar: AppBar(title: const Text('匯入紀錄')),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 24),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-            child: Text(
-              '可以匯入的檔案：\n'
-              '・其他記帳 App 匯出的 CSV\n'
-              '・「上帳了」格式的 CSV（和「匯出 CSV」的格式相同）\n\n'
-              '匯入前會先讓你看預覽，確認後才寫入。同一筆資料不會匯入兩次。',
-              style: theme.textTheme.bodyMedium,
-            ),
-          ),
-          ListTile(
-            leading: const Icon(Icons.backup_outlined),
-            title: const Text('建議先備份'),
-            subtitle: Text('上次備份：${describeLastBackup(last, today)}'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context)
-                .push(MaterialPageRoute(builder: (_) => const BackupPage())),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(16),
-            child: FilledButton.icon(
-              key: const Key('import-pick'),
-              onPressed: _busy ? null : _pick,
-              icon: _busy
-                  ? const SizedBox.square(
-                      dimension: 18,
-                      child: CircularProgressIndicator(strokeWidth: 2),
-                    )
-                  : const Icon(Icons.file_open_outlined),
-              label: const Text('選擇 CSV 檔案'),
-            ),
-          ),
-          ListTile(
-            key: const Key('import-screenshot'),
-            leading: const Icon(Icons.document_scanner_outlined),
-            title: const Text('從截圖匯入'),
-            subtitle: const Text('銀行、信用卡的截圖，透過 AI 轉成紀錄'),
-            trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.of(context).push(
-              MaterialPageRoute(builder: (_) => const ScreenshotImportPage()),
-            ),
-          ),
-          if (batches.isNotEmpty) ...[
-            const Divider(),
+      body: ReadableWidth(
+        child: ListView(
+          padding: const EdgeInsets.only(bottom: 24),
+          children: [
             Padding(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
-              child: Semantics(
-                header: true,
-                child: Text(
-                  '之前的匯入',
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: theme.colorScheme.primary,
+              padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+              child: Text(
+                '可以匯入的檔案：\n'
+                '・其他記帳 App 匯出的 CSV\n'
+                '・「上帳了」格式的 CSV（和「匯出 CSV」的格式相同）\n\n'
+                '匯入前會先讓你看預覽，確認後才寫入。同一筆資料不會匯入兩次。',
+                style: theme.textTheme.bodyMedium,
+              ),
+            ),
+            ListTile(
+              leading: const Icon(Icons.backup_outlined),
+              title: const Text('建議先備份'),
+              subtitle: Text('上次備份：${describeLastBackup(last, today)}'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const BackupPage())),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(16),
+              child: FilledButton.icon(
+                key: const Key('import-pick'),
+                onPressed: _busy ? null : _pick,
+                icon: _busy
+                    ? const SizedBox.square(
+                        dimension: 18,
+                        child: CircularProgressIndicator(strokeWidth: 2),
+                      )
+                    : const Icon(Icons.file_open_outlined),
+                label: const Text('選擇 CSV 檔案'),
+              ),
+            ),
+            ListTile(
+              key: const Key('import-screenshot'),
+              leading: const Icon(Icons.document_scanner_outlined),
+              title: const Text('從截圖匯入'),
+              subtitle: const Text('銀行、信用卡的截圖，透過 AI 轉成紀錄'),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const ScreenshotImportPage()),
+              ),
+            ),
+            if (batches.isNotEmpty) ...[
+              const Divider(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(16, 8, 16, 4),
+                child: Semantics(
+                  header: true,
+                  child: Text(
+                    '之前的匯入',
+                    style: theme.textTheme.labelLarge?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
                   ),
                 ),
               ),
-            ),
-            for (final batch in batches) _BatchTile(batch: batch),
+              for (final batch in batches) _BatchTile(batch: batch),
+            ],
           ],
-        ],
+        ),
       ),
     );
   }

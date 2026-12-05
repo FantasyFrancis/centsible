@@ -1,4 +1,4 @@
-"""產生小記帳的 Android App 圖示（階段 14）。
+"""產生上帳了的 App 圖示（Android：階段 14；iOS：階段 17）。
 
 用法（在專案根目錄）：
     python3 -I tool/icon/make_icons.py
@@ -10,6 +10,7 @@
 - mipmap-anydpi-v26/ic_launcher.xml、values/ic_launcher_background.xml
 - tool/icon/app_icon_1024.png：1024×1024 的完整圖示（給文件、商店用）
 - assets/app_icon.png：192×192，App 裡「關於上帳了」顯示的圖示
+- ios/Runner/Assets.xcassets/AppIcon.appiconset/*.png：iPhone、iPad 的各種尺寸
 
 需要 Pillow 和 Noto Sans CJK 字型（只用來畫錢幣上的 $）。
 """
@@ -27,6 +28,7 @@ FONT = '/usr/share/fonts/opentype/noto/NotoSansCJK-Bold.ttc'
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 RES = os.path.join(ROOT, 'android', 'app', 'src', 'main', 'res')
+IOS_ICONS = os.path.join(ROOT, 'ios', 'Runner', 'Assets.xcassets', 'AppIcon.appiconset')
 DENSITIES = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
 
 
@@ -100,7 +102,25 @@ def main():
     <color name="ic_launcher_background">#00897B</color>
 </resources>
 ''')
+    ios_icons(visible)
     print('圖示已產生')
+
+
+def ios_icons(visible):
+    """iOS 圖示：方形、不能有透明（App Store 會退件），圓角由系統自己裁。
+
+    用和 Android 舊版圖示一樣的畫面（自適應圖示看得到的中間部分），
+    檔名、尺寸照 Contents.json 列的清單輸出，這份清單是 flutter create 產生的。
+    """
+    import json
+    with open(os.path.join(IOS_ICONS, 'Contents.json'), encoding='utf-8') as f:
+        images = json.load(f)['images']
+    rgb = visible.convert('RGB')        # 拿掉透明通道
+    for image in images:
+        points = float(image['size'].split('x')[0])
+        pixels = round(points * int(image['scale'].rstrip('x')))
+        rgb.resize((pixels, pixels), Image.LANCZOS).save(
+            os.path.join(IOS_ICONS, image['filename']))
 
 
 if __name__ == '__main__':

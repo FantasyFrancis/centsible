@@ -12,6 +12,7 @@ import '../../providers.dart';
 import '../categories/categories_page.dart';
 import '../categories/subcategory_name_dialog.dart';
 import '../../data/daos/recurring_dao.dart';
+import '../common/adaptive.dart';
 import '../recurring/recurring_seed.dart';
 import '../recurring/schedule_fields.dart';
 
@@ -235,16 +236,18 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
             ),
         ],
       ),
-      body: switch ((accountsAsync, categoriesAsync)) {
-        (
-          AsyncData(value: final accounts),
-          AsyncData(value: final categories),
-        ) =>
-          _buildForm(context, accounts, categories),
-        (AsyncError(:final error), _) ||
-        (_, AsyncError(:final error)) => Center(child: Text('讀取失敗：$error')),
-        _ => const Center(child: CircularProgressIndicator()),
-      },
+      body: ReadableWidth(
+        child: switch ((accountsAsync, categoriesAsync)) {
+          (
+            AsyncData(value: final accounts),
+            AsyncData(value: final categories),
+          ) =>
+            _buildForm(context, accounts, categories),
+          (AsyncError(:final error), _) ||
+          (_, AsyncError(:final error)) => Center(child: Text('讀取失敗：$error')),
+          _ => const Center(child: CircularProgressIndicator()),
+        },
+      ),
     );
   }
 

@@ -1,7 +1,8 @@
-# 上架準備（Google Play）
+# 上架準備（Google Play、App Store）
 
 > 狀態：**準備完成，尚未送出**。實際發行用 APK（GitHub Releases），見 [GitHub 發行步驟](GitHub發行步驟.md)。
 > 這個資料夾把上架 Google Play 需要的東西全部準備好，日後要上架時照著做就可以。
+> iPhone、iPad 版的 App Store 準備見 [AppStore.md](AppStore.md)（階段 17）。
 
 ## 這個資料夾有什麼
 
@@ -11,8 +12,10 @@
 | [PlayConsole表單.md](PlayConsole表單.md) | 資料安全性、內容分級、目標年齡層、金融功能、廣告等問卷，每一題的答案和理由 |
 | [簽章與版本號.md](簽章與版本號.md) | Play App Signing 要怎麼選、為什麼；versionCode 的規則 |
 | [上架流程.md](上架流程.md) | 從申請開發者帳號到正式上架的每一步，包括 12 人 14 天的封閉測試 |
+| [AppStore.md](AppStore.md) | App Store 版：要填的內容、隱私問卷、審核備註、截圖、有開發者帳號後的步驟 |
 | [GitHub發行步驟.md](GitHub發行步驟.md) | 目前實際的發行方式：GitHub 專案、Releases、Pages |
 | `商店圖片/` | 512 圖示、1024×500 宣傳圖（`tool/store/make_store_graphics.py` 產生） |
+| `商店圖片/appstore/` | App Store 截圖：iPhone 6.9 吋、iPad 13 吋各 5 張（編造的資料） |
 | `../images/screens/` | 1080×1920 手機截圖，淺色、深色各 15 張（編造的資料） |
 | `../privacy.html` | 隱私權政策（GitHub Pages 發布後的網址見下方） |
 
