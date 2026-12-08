@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 自適應圖示（Android 8 以上）：背景色加前景圖，手機會依自己的樣式裁成圓形、方形或水滴形。
+     monochrome：Android 13 的「主題圖示」，跟著桌布顏色變色。
+     由 tool/icon/make_icons.py 產生。 -->
+<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">
+    <background android:drawable="@color/ic_launcher_background"/>
+    <foreground android:drawable="@mipmap/ic_launcher_foreground"/>
+    <monochrome android:drawable="@mipmap/ic_launcher_monochrome"/>
+</adaptive-icon>

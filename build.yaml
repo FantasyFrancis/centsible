@@ -1,0 +1,11 @@
+# drift 的資料庫升級工具（make-migrations）設定：
+# 每個資料庫版本的結構存在 drift_schemas/，升級測試的樣板產生在 test/drift/。
+targets:
+  $default:
+    builders:
+      drift_dev:
+        options:
+          databases:
+            default: lib/data/database.dart
+          schema_dir: drift_schemas/
+          test_dir: test/drift/

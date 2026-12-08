@@ -1,0 +1,60 @@
+# iPhone / iPad 版：在 GitHub 的 Mac 機器上編譯「沒有簽章」的 ipa（階段 17）。
+#
+# 為什麼沒有簽章？簽章要 Apple Developer Program（每年 US$99）。
+# 沒有簽章的 ipa 不能直接裝，要用 AltStore / SideStore 以自己的 Apple ID 簽一次再裝，
+# 每 7 天要重新簽（AltStore 會在同一個 Wi-Fi 下自動續簽）。
+#
+# 什麼時候跑：
+# - 在 GitHub 發行新版本（Release，含 pre-release）時：編好後把 ipa 附加到那個 Release
+# - 在 Actions 頁面手動按「Run workflow」：只編譯，ipa 放在這次執行的 Artifacts 裡
+#
+# 公開的 repo 用 GitHub 的 Mac 機器不用錢。
+name: iOS 編譯
+
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+
+permissions:
+  contents: write # 把 ipa 附加到 Release 需要
+
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      # 版本要和開發時用的一樣，編出來的結果才和測試過的一致。
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+
+      - run: flutter pub get
+
+      - name: 編譯（不簽章）
+        run: flutter build ios --release --no-codesign
+
+      # ipa 其實就是 zip：裡面放一個 Payload 資料夾，資料夾裡是 Runner.app。
+      - name: 打包成 ipa
+        run: |
+          VERSION=$(grep '^version:' pubspec.yaml | sed 's/version: //; s/+.*//')
+          IPA="centsible-$VERSION-unsigned.ipa"
+          mkdir Payload
+          cp -R build/ios/iphoneos/Runner.app Payload/
+          zip -qry "$IPA" Payload
+          echo "IPA=$IPA" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ios-ipa
+          path: ${{ env.IPA }}
+
+      - name: 附加到 Release
+        if: github.event_name == 'release'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.event.release.tag_name }}" "$IPA" --clobber

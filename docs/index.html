@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>上帳了：看懂錢花到哪裡</title>
+<meta name="description" content="離線記帳 App：收支趨勢、分類比較、淨資產走勢；資料只存在你的手機。">
+<style>
+  body { font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", sans-serif; margin: 0; line-height: 1.7; color: #1b1b1b; }
+  header { background: #00897b; color: white; padding: 40px 24px; text-align: center; }
+  header img { width: 96px; height: 96px; border-radius: 22px; box-shadow: 0 4px 12px rgba(0,0,0,.3); }
+  header h1 { margin: 12px 0 4px; font-size: 2.4em; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px; }
+  .btn { display: inline-block; background: white; color: #00695c; padding: 12px 28px; border-radius: 999px; font-weight: bold; text-decoration: none; margin: 16px 8px 0; }
+  .btn.outline { background: transparent; color: white; border: 2px solid white; }
+  .shots { display: flex; gap: 12px; overflow-x: auto; padding-bottom: 8px; }
+  .shots img { height: 420px; border-radius: 16px; box-shadow: 0 2px 8px rgba(0,0,0,.2); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; }
+  .card { background: #f1f8f7; border-radius: 16px; padding: 16px 20px; }
+  .card h3 { margin-top: 0; color: #00695c; }
+  .warn { background: #fff3e0; border-radius: 12px; padding: 12px 20px; }
+  a { color: #00796b; }
+  footer { text-align: center; color: #777; padding: 24px; font-size: .9em; }
+  @media (prefers-color-scheme: dark) {
+    body { background: #121212; color: #e0e0e0; } header { background: #00564c; }
+    .card { background: #1d2b29; } .card h3, a { color: #80cbc4; } .warn { background: #3a2e1c; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <img src="images/app_icon.png" alt="上帳了圖示">
+  <h1>上帳了</h1>
+  <p>看懂錢花到哪裡　資料只存在你的手機</p>
+  <a class="btn" href="https://github.com/FantasyFrancis/centsible/releases/latest">⬇ 下載 Android 版</a>
+  <a class="btn outline" href="#ios">iPhone・iPad 版</a>
+  <a class="btn outline" href="使用手冊.pdf">使用手冊</a>
+</header>
+
+<main>
+  <p class="warn"><b>Beta 測試版</b>：目前以 APK 檔案發行（不在 Google Play 上），安裝時手機會詢問是否允許「安裝不明來源的應用程式」。
+  支援 Android 7 以上。安裝步驟見<a href="使用手冊.pdf">使用手冊</a>第 1 章。</p>
+
+  <p class="warn" id="ios"><b>iPhone、iPad 版（進階使用者）</b>：不在 App Store 上，也還沒有 TestFlight。
+  <a href="https://github.com/FantasyFrancis/centsible/releases/latest">Releases</a> 裡的 <code>centsible-…-unsigned.ipa</code> 是沒有簽章的安裝檔，
+  要用 <a href="https://altstore.io/">AltStore</a> 或 SideStore 以你自己的 Apple ID 簽章後安裝，<b>每 7 天要重新簽一次</b>（AltStore 可以自動續簽）。
+  支援 iOS 15 以上；iPad 上統計和報表會左右並排，橫放也可以。</p>
+
+  <h2>畫面</h2>
+  <div class="shots">
+    <img src="images/screens/01-明細.png" alt="明細">
+    <img src="images/screens/04-統計本月.png" alt="本月統計">
+    <img src="images/screens/05-趨勢.png" alt="收支趨勢">
+    <img src="images/screens/07-淨資產.png" alt="淨資產走勢">
+    <img src="images/screens/09-帳戶.png" alt="帳戶">
+    <img src="images/screens/01-明細-dark.png" alt="明細（深色）">
+    <img src="images/screens/05-趨勢-dark.png" alt="趨勢（深色）">
+  </div>
+  <p style="color:#888;font-size:.9em">畫面中的金額都是示範用的編造資料。</p>
+
+  <h2>功能</h2>
+  <div class="grid">
+    <div class="card"><h3>記帳</h3>支出、收入、轉帳；主分類加子分類；列表和月曆兩種檢視；外幣帳戶。</div>
+    <div class="card"><h3>統計</h3>本月分類圓餅圖與每日支出；近 12 個月的收支趨勢、分類比較、單一分類趨勢、淨資產走勢；年度與自訂期間報表。</div>
+    <div class="card"><h3>帳戶</h3>淨資產、資產、負債一眼看清；帳戶群組、排序、一鍵隱藏金額；帳戶明細顯示每筆之後的餘額，和銀行逐筆對帳。</div>
+    <div class="card"><h3>固定收支</h3>月租、訂閱、薪水到期自動記入，或先確認金額；還能從過去的紀錄找出建議。</div>
+    <div class="card"><h3>匯入</h3>匯入其他記帳 App 的 CSV；把信用卡、銀行截圖交給 AI 聊天 App 轉成紀錄再貼回來；整批撤銷。</div>
+    <div class="card"><h3>隱私與備份</h3>不用帳號、沒有廣告、沒有網路權限。備份檔可存到雲端硬碟，還原錯了還能復原；支援深色模式。</div>
+  </div>
+
+  <h2>文件</h2>
+  <ul>
+    <li><a href="使用手冊.pdf">使用手冊（PDF）</a></li>
+    <li><a href="privacy.html">隱私權政策</a></li>
+    <li><a href="https://github.com/FantasyFrancis/centsible">原始碼（GitHub）</a>・<a href="https://github.com/FantasyFrancis/centsible/issues">意見回饋</a></li>
+  </ul>
+</main>
+<footer>「上帳了」・Flutter + drift + Riverpod</footer>
+</body>
+</html>

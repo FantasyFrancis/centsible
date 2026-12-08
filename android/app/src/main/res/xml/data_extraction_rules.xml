@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 以後的自動備份規則（階段 15），內容和 backup_rules.xml 相同。
+     cloud-backup：備份到使用者的 Google 雲端硬碟。
+     device-transfer：換新手機時用線或無線直接搬資料。 -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="backup/" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="backup/" />
+    </device-transfer>
+</data-extraction-rules>
