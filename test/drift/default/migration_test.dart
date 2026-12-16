@@ -6,7 +6,7 @@ import 'package:centsible/data/daos/recurring_dao.dart';
 import 'package:centsible/data/database.dart';
 import 'package:centsible/data/recurring/schedule.dart';
 import 'package:centsible/data/seed.dart';
-import 'package:drift/drift.dart';
+import 'package:drift/drift.dart' hide isNull;
 import 'package:drift_dev/api/migrations_native.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -464,6 +464,61 @@ void main() {
       expect(await db.accountAliasesDao.forAccount(id), ['5678']);
       await db.accountsDao.deleteAccount(id);
       expect(await db.accountAliasesDao.all(), isEmpty);
+    });
+  });
+
+  group('版本 6 → 7：手機上 1.2.0 的資料', () {
+    late AppDatabase db;
+
+    setUp(() async {
+      final schema = await verifier.schemaAt(6);
+      schema.rawDatabase.execute('''
+        INSERT INTO account_groups (id, name, icon, sort_order, default_type)
+          VALUES (1, '銀行', 'bank', 0, 'bank');
+        INSERT INTO accounts (id, name, type, initial_balance, sort_order, is_archived, created_at, group_id, currency, exchange_rate, include_in_total)
+          VALUES (1, '薪轉戶', 'bank', 1000, 0, 0, 1764633600, 1, 'TWD', 1.0, 1);
+        INSERT INTO categories (id, name, type, icon, color, sort_order, is_default, is_hidden)
+          VALUES (1, '交通', 'expense', 'directions_car', 4293880832, 0, 1, 0);
+        INSERT INTO recurring_rules (id, name, type, amount, account_id, category_id, note, unit, interval, day, start_date, end_date, next_due, confirm_first, is_paused, created_at)
+          VALUES (1, '車貸', 'expense', 8000, 1, 1, '', 'month', 1, 5, '2026-01-01', '2027-12-05', '2026-12-05', 0, 0, 1764633600),
+                 (2, '訂閱', 'expense', 300, 1, 1, '', 'month', 1, 10, '2026-01-01', NULL, '2026-12-10', 0, 0, 1764633600);
+      ''');
+      db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, AppDatabase.currentSchemaVersion);
+    });
+    tearDown(() => db.close());
+
+    test('舊的固定收支不變：沒有期數，結束日期照舊', () async {
+      final rules = {for (final r in await db.recurringDao.all()) r.name: r};
+      expect(rules['車貸']!.endDate, '2027-12-05');
+      expect(rules['車貸']!.nextDue, '2026-12-05');
+      expect(rules['車貸']!.totalCount, isNull);
+      expect(rules['車貸']!.paidBefore, 0);
+      expect(rules['訂閱']!.endDate, isNull);
+    });
+
+    test('升級後可以設共幾期', () async {
+      await db.recurringDao.updateRule(
+        1,
+        const RecurringEntry(
+          name: '車貸',
+          type: TransactionType.expense,
+          amount: 8000,
+          accountId: 1,
+          categoryId: 1,
+        ),
+        Schedule(
+          unit: RepeatUnit.month,
+          day: 5,
+          start: DateTime(2026, 12, 1),
+          totalCount: 60,
+          paidBefore: 48,
+        ),
+        today: DateTime(2026, 12, 1),
+      );
+      final rule = (await db.recurringDao.findById(1))!;
+      expect(rule.totalCount, 60);
+      expect(rule.endDate, '2027-11-05');
     });
   });
 }

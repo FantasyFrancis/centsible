@@ -185,4 +185,59 @@ void main() {
     expect(scheduleLabel(RepeatUnit.week, 2, 1, null), '每 2 週星期一');
     expect(scheduleLabel(RepeatUnit.year, 1, 15, 3), '每年 3 月 15 號');
   });
+
+  group('共幾期（階段 18）', () {
+    Schedule loan({int? total, int paid = 0}) => Schedule(
+      unit: RepeatUnit.month,
+      day: 5,
+      start: d('2026-12-01'),
+      totalCount: total,
+      paidBefore: paid,
+    );
+
+    test('第 n 次：第 1 次是開始日期之後最近的一次', () {
+      expect(toDateKey(nthOccurrence(loan(), 1)), '2026-12-05');
+      expect(toDateKey(nthOccurrence(loan(), 3)), '2027-02-05');
+    });
+
+    test('共 60 期、已繳 24 期：結束日期是從開始日期起的第 36 次', () {
+      final s = loan(total: 60, paid: 24).resolved();
+      expect(toDateKey(s.end!), '2029-11-05');
+      expect(occurrencesBetween(s, s.start, d('2040-01-01')), hasLength(36));
+    });
+
+    test('每 2 週、共 3 期', () {
+      final s = Schedule(
+        unit: RepeatUnit.week,
+        interval: 2,
+        day: 1,
+        start: d('2026-12-16'),
+        totalCount: 3,
+      ).resolved();
+      expect(keys(occurrencesBetween(s, s.start, d('2027-12-31'))), [
+        '2026-12-21',
+        '2027-01-04',
+        '2027-01-18',
+      ]);
+    });
+
+    test('期數不合理時報錯', () {
+      expect(() => loan(total: 0).validate(), throwsArgumentError);
+      expect(() => loan(total: 1000).validate(), throwsArgumentError);
+      expect(() => loan(total: 12, paid: 12).validate(), throwsArgumentError);
+      expect(() => loan(total: 12, paid: -1).validate(), throwsArgumentError);
+      expect(() => loan(paid: 3).validate(), throwsArgumentError);
+      expect(loan(total: 12, paid: 11).validate, returnsNormally);
+    });
+
+    test('沒有設共幾期：resolved 不改結束日期', () {
+      final s = Schedule(
+        unit: RepeatUnit.month,
+        day: 5,
+        start: d('2026-12-01'),
+        end: d('2027-03-01'),
+      );
+      expect(s.resolved().end, d('2027-03-01'));
+    });
+  });
 }

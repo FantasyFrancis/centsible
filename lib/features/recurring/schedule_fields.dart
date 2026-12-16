@@ -1,8 +1,21 @@
+import 'package:flutter/services.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/recurring/schedule.dart';
 import '../../data/tables.dart';
+
+/// 固定收支怎麼結束。
+enum EndMode {
+  /// 不結束。
+  none,
+
+  /// 到某一天為止。
+  date,
+
+  /// 共幾期（例如車貸 60 期）。
+  count,
+}
 
 /// 表單上正在編輯的頻率與期間。
 class ScheduleDraft {
@@ -13,29 +26,44 @@ class ScheduleDraft {
     this.month,
     required this.start,
     this.end,
+    EndMode? endMode,
+    this.totalCount,
+    this.paidBefore = 0,
     this.confirmFirst = false,
     this.backfill = false,
-  });
+  }) : endMode = endMode ?? (end == null ? EndMode.none : EndMode.date);
 
   final RepeatUnit unit;
   final int interval;
   final int day;
   final int? month;
   final DateTime start;
+
+  /// 「到某一天」的日期。切換成其他結束方式時保留，切回來不用重選。
   final DateTime? end;
+  final EndMode endMode;
+
+  /// 「共幾期」的總期數；輸入框是空的或不是數字時是 null。
+  final int? totalCount;
+
+  /// 「共幾期」裡已經在 App 以外繳了幾期。
+  final int paidBefore;
   final bool confirmFirst;
 
   /// 新增時，開始日期在過去：要不要補上開始日期到今天的紀錄。
   final bool backfill;
 
+  /// 儲存用的設定。「共幾期」的結束日期換算成最後一期的日期。
   Schedule toSchedule() => Schedule(
     unit: unit,
     interval: interval,
     day: day,
     month: month,
     start: start,
-    end: end,
-  );
+    end: endMode == EndMode.date ? end : null,
+    totalCount: endMode == EndMode.count ? totalCount : null,
+    paidBefore: endMode == EndMode.count ? paidBefore : 0,
+  ).resolved();
 
   ScheduleDraft copyWith({
     RepeatUnit? unit,
@@ -45,6 +73,10 @@ class ScheduleDraft {
     DateTime? start,
     DateTime? end,
     bool clearEnd = false,
+    EndMode? endMode,
+    int? totalCount,
+    bool clearTotalCount = false,
+    int? paidBefore,
     bool? confirmFirst,
     bool? backfill,
   }) => ScheduleDraft(
@@ -54,6 +86,9 @@ class ScheduleDraft {
     month: month ?? this.month,
     start: start ?? this.start,
     end: clearEnd ? null : end ?? this.end,
+    endMode: endMode ?? this.endMode,
+    totalCount: clearTotalCount ? null : totalCount ?? this.totalCount,
+    paidBefore: paidBefore ?? this.paidBefore,
     confirmFirst: confirmFirst ?? this.confirmFirst,
     backfill: backfill ?? this.backfill,
   );
@@ -174,39 +209,118 @@ class ScheduleFields extends StatelessWidget {
             );
             if (picked == null) return;
             var next = draft.copyWith(start: picked);
+            // 結束日期不能早於開始日期：跟著移到開始日期。
             if (next.end != null && next.end!.isBefore(picked)) {
-              next = next.copyWith(clearEnd: true);
+              next = next.copyWith(end: picked);
             }
             onChanged(next);
           },
         ),
-        ListTile(
-          key: const Key('end-date'),
-          contentPadding: EdgeInsets.zero,
-          leading: const Icon(Icons.event_busy_outlined),
-          title: const Text('結束日期'),
-          subtitle: Text(
-            draft.end == null
-                ? '不結束（例如車貸可以設最後一期）'
-                : dateText.format(draft.end!),
-          ),
-          trailing: draft.end == null
-              ? null
-              : IconButton(
-                  tooltip: '清除結束日期',
-                  icon: const Icon(Icons.clear),
-                  onPressed: () => onChanged(draft.copyWith(clearEnd: true)),
+        const SizedBox(height: 4),
+        Text('結束', style: theme.textTheme.titleSmall),
+        const SizedBox(height: 8),
+        SegmentedButton<EndMode>(
+          key: const Key('end-mode'),
+          showSelectedIcon: false,
+          segments: const [
+            ButtonSegment(value: EndMode.none, label: Text('不結束')),
+            ButtonSegment(value: EndMode.date, label: Text('到某一天')),
+            ButtonSegment(value: EndMode.count, label: Text('共幾期')),
+          ],
+          selected: {draft.endMode},
+          onSelectionChanged: (s) {
+            var next = draft.copyWith(endMode: s.first);
+            // 第一次選「到某一天」：先放開始日期一年後，再讓使用者改。
+            if (s.first == EndMode.date && next.end == null) {
+              next = next.copyWith(
+                end: DateTime(
+                  draft.start.year + 1,
+                  draft.start.month,
+                  draft.start.day,
                 ),
-          onTap: () async {
-            final picked = await showDatePicker(
-              context: context,
-              initialDate: draft.end ?? draft.start,
-              firstDate: draft.start,
-              lastDate: DateTime(2100),
-            );
-            if (picked != null) onChanged(draft.copyWith(end: picked));
+              );
+            }
+            onChanged(next);
           },
         ),
+        if (draft.endMode == EndMode.date)
+          ListTile(
+            key: const Key('end-date'),
+            contentPadding: EdgeInsets.zero,
+            leading: const Icon(Icons.event_busy_outlined),
+            title: const Text('結束日期'),
+            subtitle: Text(
+              draft.end == null ? '請選擇' : dateText.format(draft.end!),
+            ),
+            onTap: () async {
+              final picked = await showDatePicker(
+                context: context,
+                initialDate:
+                    draft.end != null && !draft.end!.isBefore(draft.start)
+                    ? draft.end!
+                    : draft.start,
+                firstDate: draft.start,
+                lastDate: DateTime(2100),
+              );
+              if (picked != null) onChanged(draft.copyWith(end: picked));
+            },
+          ),
+        if (draft.endMode == EndMode.count) ...[
+          const SizedBox(height: 12),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: TextFormField(
+                  key: const Key('total-count'),
+                  initialValue: draft.totalCount?.toString() ?? '',
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: '共幾期',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (_) => _countError(draft),
+                  onChanged: (text) {
+                    final n = int.tryParse(text);
+                    onChanged(
+                      n == null
+                          ? draft.copyWith(clearTotalCount: true)
+                          : draft.copyWith(totalCount: n),
+                    );
+                  },
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: TextFormField(
+                  key: const Key('paid-before'),
+                  initialValue: draft.paidBefore == 0
+                      ? ''
+                      : draft.paidBefore.toString(),
+                  keyboardType: TextInputType.number,
+                  inputFormatters: [FilteringTextInputFormatter.digitsOnly],
+                  decoration: const InputDecoration(
+                    labelText: '已經繳了幾期',
+                    hintText: '0',
+                    border: OutlineInputBorder(),
+                  ),
+                  validator: (_) => _paidError(draft),
+                  onChanged: (text) => onChanged(
+                    draft.copyWith(paidBefore: int.tryParse(text) ?? 0),
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 4),
+          Text(
+            _countHint(draft, schedule, dateText),
+            key: const Key('count-hint'),
+            style: theme.textTheme.bodySmall,
+          ),
+          const SizedBox(height: 4),
+        ],
         SwitchListTile(
           key: const Key('confirm-first'),
           contentPadding: EdgeInsets.zero,
@@ -235,6 +349,37 @@ class ScheduleFields extends StatelessWidget {
         ),
       ],
     );
+  }
+
+  static String? _countError(ScheduleDraft d) {
+    final n = d.totalCount;
+    if (n == null) return '請輸入期數';
+    if (n < 1 || n > Schedule.maxCount) return '1 到 ${Schedule.maxCount} 期';
+    return null;
+  }
+
+  static String? _paidError(ScheduleDraft d) {
+    final n = d.totalCount;
+    if (n != null && d.paidBefore >= n) return '要少於總期數';
+    return null;
+  }
+
+  /// 「共幾期」下面的說明：App 會記幾期、最後一期是哪天。
+  static String _countHint(
+    ScheduleDraft d,
+    Schedule schedule,
+    DateFormat dateText,
+  ) {
+    if (_countError(d) != null || _paidError(d) != null) {
+      return '在 App 以外已經繳過的期數不會補記；開始日期請選下一期的日期';
+    }
+    final left = d.totalCount! - d.paidBefore;
+    final last = schedule.end == null
+        ? ''
+        : '，最後一期是 ${dateText.format(schedule.end!)}';
+    return d.paidBefore == 0
+        ? '從開始日期起記 $left 期$last'
+        : '已繳 ${d.paidBefore} 期不補記，從開始日期起再記 $left 期$last';
   }
 
   List<Widget> _dayFields() {

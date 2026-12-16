@@ -97,7 +97,7 @@ void main() {
     await pumpUntilSettled(tester);
     dismissSnackBar(tester);
     expect(find.text('房租'), findsOneWidget);
-    expect(find.text('每月 5 號・下次 12月5日'), findsOneWidget);
+    expect(find.text('每月 5 號・下次 12/5'), findsOneWidget);
     expect(find.text('-\$9,000'), findsOneWidget);
 
     // 修改金額
@@ -290,5 +290,82 @@ void main() {
     expect(rule.day, 1);
     // 今天是 12/2，12/1 已經過了：下次是 1/1，不會重複記 12/1。
     expect(rule.nextDue, '2027-01-01');
+  });
+
+  testWidgets('共幾期：填總期數和已繳期數，清單顯示還剩幾期、還要繳多少', (tester) async {
+    await pumpApp(tester, db);
+    await pumpUntilFound(tester, find.text('這個月還沒有紀錄'));
+    await openRecurringPage(tester);
+
+    await tester.tap(find.byTooltip('新增固定收支'));
+    await pumpUntilFound(tester, find.text('新增固定收支'));
+    await pumpUntilSettled(tester);
+    await tester.enterText(find.byKey(const Key('recurring-name')), '車貸');
+    await tester.enterText(find.byKey(const Key('amount')), '8000');
+    await pick(tester, const Key('repeat-day'), '5 號');
+
+    FocusManager.instance.primaryFocus?.unfocus();
+    await scrollToAndTap(
+      tester,
+      find.text('共幾期'),
+      page: find.byType(TransactionFormPage),
+    );
+    await pumpUntilFound(tester, find.byKey(const Key('total-count')));
+    await pumpUntilSettled(tester);
+
+    // 沒填期數不能儲存
+    await save(tester);
+    await pumpUntilSettled(tester);
+    expect(find.text('請輸入期數'), findsOneWidget);
+
+    await tester.enterText(find.byKey(const Key('total-count')), '60');
+    await tester.enterText(find.byKey(const Key('paid-before')), '24');
+    await pumpUntilSettled(tester);
+    expect(
+      tester.widget<Text>(find.byKey(const Key('count-hint'))).data,
+      '已繳 24 期不補記，從開始日期起再記 36 期，最後一期是 2029年11月5日',
+    );
+    await save(tester);
+    await pumpUntilFound(tester, find.text('已新增固定收支'));
+    await pumpUntilSettled(tester);
+    dismissSnackBar(tester);
+
+    // 分在「分期・有期限」：進度條、期數、還要繳多少；組的小計和上方總計。
+    expect(find.text('分期・有期限'), findsOneWidget);
+    expect(find.text('每月 5 號・下次 12/5'), findsOneWidget);
+    expect(find.text('24／60 期'), findsOneWidget);
+    expect(
+      find.text('還要繳 \$288,000', findRichText: true),
+      findsNWidgets(2), // 這一項，和組的小計
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('to-pay'))).data,
+      '\$288,000',
+    );
+    expect(
+      tester.widget<Text>(find.byKey(const Key('monthly-out'))).data,
+      '≈ \$8,000',
+    );
+    final bar = tester.widget<LinearProgressIndicator>(
+      find.byType(LinearProgressIndicator),
+    );
+    expect(bar.value, closeTo(24 / 60, 1e-9));
+
+    // 再打開：結束方式還是「共幾期」，期數都在。
+    await tester.tap(find.text('車貸'));
+    await pumpUntilFound(tester, find.text('編輯固定收支'));
+    await pumpUntilSettled(tester);
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('total-count')),
+      200,
+      scrollable: formScrollable(),
+    );
+    expect(find.text('60'), findsOneWidget);
+    expect(find.text('24'), findsOneWidget);
+
+    final rule = (await runDb(tester, () => db.recurringDao.all())).single;
+    expect(rule.totalCount, 60);
+    expect(rule.paidBefore, 24);
+    expect(rule.endDate, '2029-11-05');
   });
 }

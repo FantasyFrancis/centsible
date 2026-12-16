@@ -5,7 +5,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/app_info.dart';
 import '../../core/app_links.dart';
+import '../../core/money.dart';
 import '../../providers.dart';
+import '../budget/budget_page.dart';
 import '../categories/categories_page.dart';
 import '../common/adaptive.dart';
 import '../recurring/recurring_page.dart';
@@ -18,7 +20,7 @@ import 'screenshot_import_page.dart';
 /// 「更多」分頁：所有設定集中在這裡（階段 14 整理成四組）。
 ///
 /// - 資料：備份與還原、匯入、截圖匯入、匯出 CSV
-/// - 記帳設定：固定收支、分類管理
+/// - 記帳設定：固定收支、預算、分類管理
 /// - 外觀：跟著系統／淺色／深色
 /// - 關於：版本、授權
 class MorePage extends ConsumerWidget {
@@ -81,6 +83,14 @@ class MorePage extends ConsumerWidget {
               onTap: () => Navigator.of(
                 context,
               ).push(MaterialPageRoute(builder: (_) => const RecurringPage())),
+            ),
+            ListTile(
+              leading: const Icon(Icons.savings_outlined),
+              title: const Text('預算'),
+              subtitle: Text(_budgetSummary(ref)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(context)
+                  .push(MaterialPageRoute(builder: (_) => const BudgetPage())),
             ),
             ListTile(
               leading: const Icon(Icons.category_outlined),
@@ -187,6 +197,17 @@ class MorePage extends ConsumerWidget {
       ),
     );
     if (chosen != null) await ref.read(themeModeProvider.notifier).set(chosen);
+  }
+
+  static String _budgetSummary(WidgetRef ref) {
+    final budgets = ref.watch(budgetsProvider).value ?? const [];
+    if (budgets.isEmpty) return '每個月最多花多少';
+    final total = budgets.where((b) => b.categoryId == null).firstOrNull;
+    final count = budgets.length - (total == null ? 0 : 1);
+    return [
+      if (total != null) '每月 ${formatMoneyWithSign(total.amount)}',
+      if (count > 0) '$count 個分類',
+    ].join('・');
   }
 
   static String _recurringSummary(WidgetRef ref) {

@@ -179,7 +179,15 @@ class RecurringRules extends Table {
   TextColumn get startDate => text().withLength(min: 10, max: 10)();
 
   /// 到哪一天為止（含）；null 代表沒有結束日期。
+  /// 設「共幾期」時也會存：儲存時換算成最後一期的日期。
   TextColumn get endDate => text().nullable()();
+
+  /// 共幾期（例如車貸 60 期）；null 代表結束方式是「不結束」或「到某一天」。
+  /// 1.3.0（資料庫版本 7）新增。
+  IntColumn get totalCount => integer().nullable()();
+
+  /// 「共幾期」裡，開始日期以前、在 App 以外已經繳了幾期（不會補記）。
+  IntColumn get paidBefore => integer().withDefault(const Constant(0))();
 
   /// 下一次要記的日期；null 代表已經結束（過了結束日期）。
   TextColumn get nextDue => text().nullable()();

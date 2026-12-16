@@ -4,6 +4,7 @@ import 'package:centsible/core/app_info.dart';
 import 'package:centsible/data/backup/backup_file.dart';
 import 'package:centsible/data/backup/backup_service.dart';
 import 'package:centsible/data/database.dart';
+import 'package:centsible/features/more/more_page.dart';
 import 'package:drift/drift.dart' show driftRuntimeOptions;
 import 'package:drift/native.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -89,6 +90,16 @@ void main() {
     final theme = Theme.of(tester.element(find.text('更多').last));
     expect(subtitle.style?.color, theme.colorScheme.error);
     expect(find.text('分類管理'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('版本 $appVersion'),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byType(MorePage),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
     expect(find.text('版本 $appVersion'), findsOneWidget);
   });
 

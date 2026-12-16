@@ -135,6 +135,7 @@ void main() {
       interval: 1,
       day: 2,
       startDate: '2026-12-01',
+      paidBefore: 0,
       confirmFirst: false,
       isPaused: false,
       createdAt: DateTime(2026),

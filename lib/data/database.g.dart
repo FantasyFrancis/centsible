@@ -2511,6 +2511,29 @@ class $RecurringRulesTable extends RecurringRules
     type: DriftSqlType.string,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _totalCountMeta = const VerificationMeta(
+    'totalCount',
+  );
+  @override
+  late final GeneratedColumn<int> totalCount = GeneratedColumn<int>(
+    'total_count',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
+  static const VerificationMeta _paidBeforeMeta = const VerificationMeta(
+    'paidBefore',
+  );
+  @override
+  late final GeneratedColumn<int> paidBefore = GeneratedColumn<int>(
+    'paid_before',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
   static const VerificationMeta _nextDueMeta = const VerificationMeta(
     'nextDue',
   );
@@ -2593,6 +2616,8 @@ class $RecurringRulesTable extends RecurringRules
     month,
     startDate,
     endDate,
+    totalCount,
+    paidBefore,
     nextDue,
     lastDate,
     confirmFirst,
@@ -2708,6 +2733,18 @@ class $RecurringRulesTable extends RecurringRules
         endDate.isAcceptableOrUnknown(data['end_date']!, _endDateMeta),
       );
     }
+    if (data.containsKey('total_count')) {
+      context.handle(
+        _totalCountMeta,
+        totalCount.isAcceptableOrUnknown(data['total_count']!, _totalCountMeta),
+      );
+    }
+    if (data.containsKey('paid_before')) {
+      context.handle(
+        _paidBeforeMeta,
+        paidBefore.isAcceptableOrUnknown(data['paid_before']!, _paidBeforeMeta),
+      );
+    }
     if (data.containsKey('next_due')) {
       context.handle(
         _nextDueMeta,
@@ -2818,6 +2855,14 @@ class $RecurringRulesTable extends RecurringRules
         DriftSqlType.string,
         data['${effectivePrefix}end_date'],
       ),
+      totalCount: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}total_count'],
+      ),
+      paidBefore: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}paid_before'],
+      )!,
       nextDue: attachedDatabase.typeMapping.read(
         DriftSqlType.string,
         data['${effectivePrefix}next_due'],
@@ -2872,7 +2917,15 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
   final String startDate;
 
   /// 到哪一天為止（含）；null 代表沒有結束日期。
+  /// 設「共幾期」時也會存：儲存時換算成最後一期的日期。
   final String? endDate;
+
+  /// 共幾期（例如車貸 60 期）；null 代表結束方式是「不結束」或「到某一天」。
+  /// 1.3.0（資料庫版本 7）新增。
+  final int? totalCount;
+
+  /// 「共幾期」裡，開始日期以前、在 App 以外已經繳了幾期（不會補記）。
+  final int paidBefore;
 
   /// 下一次要記的日期；null 代表已經結束（過了結束日期）。
   final String? nextDue;
@@ -2901,6 +2954,8 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     this.month,
     required this.startDate,
     this.endDate,
+    this.totalCount,
+    required this.paidBefore,
     this.nextDue,
     this.lastDate,
     required this.confirmFirst,
@@ -2946,6 +3001,10 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     if (!nullToAbsent || endDate != null) {
       map['end_date'] = Variable<String>(endDate);
     }
+    if (!nullToAbsent || totalCount != null) {
+      map['total_count'] = Variable<int>(totalCount);
+    }
+    map['paid_before'] = Variable<int>(paidBefore);
     if (!nullToAbsent || nextDue != null) {
       map['next_due'] = Variable<String>(nextDue);
     }
@@ -2988,6 +3047,10 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       endDate: endDate == null && nullToAbsent
           ? const Value.absent()
           : Value(endDate),
+      totalCount: totalCount == null && nullToAbsent
+          ? const Value.absent()
+          : Value(totalCount),
+      paidBefore: Value(paidBefore),
       nextDue: nextDue == null && nullToAbsent
           ? const Value.absent()
           : Value(nextDue),
@@ -3026,6 +3089,8 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       month: serializer.fromJson<int?>(json['month']),
       startDate: serializer.fromJson<String>(json['startDate']),
       endDate: serializer.fromJson<String?>(json['endDate']),
+      totalCount: serializer.fromJson<int?>(json['totalCount']),
+      paidBefore: serializer.fromJson<int>(json['paidBefore']),
       nextDue: serializer.fromJson<String?>(json['nextDue']),
       lastDate: serializer.fromJson<String?>(json['lastDate']),
       confirmFirst: serializer.fromJson<bool>(json['confirmFirst']),
@@ -3057,6 +3122,8 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       'month': serializer.toJson<int?>(month),
       'startDate': serializer.toJson<String>(startDate),
       'endDate': serializer.toJson<String?>(endDate),
+      'totalCount': serializer.toJson<int?>(totalCount),
+      'paidBefore': serializer.toJson<int>(paidBefore),
       'nextDue': serializer.toJson<String?>(nextDue),
       'lastDate': serializer.toJson<String?>(lastDate),
       'confirmFirst': serializer.toJson<bool>(confirmFirst),
@@ -3082,6 +3149,8 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     Value<int?> month = const Value.absent(),
     String? startDate,
     Value<String?> endDate = const Value.absent(),
+    Value<int?> totalCount = const Value.absent(),
+    int? paidBefore,
     Value<String?> nextDue = const Value.absent(),
     Value<String?> lastDate = const Value.absent(),
     bool? confirmFirst,
@@ -3106,6 +3175,8 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     month: month.present ? month.value : this.month,
     startDate: startDate ?? this.startDate,
     endDate: endDate.present ? endDate.value : this.endDate,
+    totalCount: totalCount.present ? totalCount.value : this.totalCount,
+    paidBefore: paidBefore ?? this.paidBefore,
     nextDue: nextDue.present ? nextDue.value : this.nextDue,
     lastDate: lastDate.present ? lastDate.value : this.lastDate,
     confirmFirst: confirmFirst ?? this.confirmFirst,
@@ -3136,6 +3207,12 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
       month: data.month.present ? data.month.value : this.month,
       startDate: data.startDate.present ? data.startDate.value : this.startDate,
       endDate: data.endDate.present ? data.endDate.value : this.endDate,
+      totalCount: data.totalCount.present
+          ? data.totalCount.value
+          : this.totalCount,
+      paidBefore: data.paidBefore.present
+          ? data.paidBefore.value
+          : this.paidBefore,
       nextDue: data.nextDue.present ? data.nextDue.value : this.nextDue,
       lastDate: data.lastDate.present ? data.lastDate.value : this.lastDate,
       confirmFirst: data.confirmFirst.present
@@ -3165,6 +3242,8 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
           ..write('month: $month, ')
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
+          ..write('totalCount: $totalCount, ')
+          ..write('paidBefore: $paidBefore, ')
           ..write('nextDue: $nextDue, ')
           ..write('lastDate: $lastDate, ')
           ..write('confirmFirst: $confirmFirst, ')
@@ -3192,6 +3271,8 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
     month,
     startDate,
     endDate,
+    totalCount,
+    paidBefore,
     nextDue,
     lastDate,
     confirmFirst,
@@ -3218,6 +3299,8 @@ class RecurringRule extends DataClass implements Insertable<RecurringRule> {
           other.month == this.month &&
           other.startDate == this.startDate &&
           other.endDate == this.endDate &&
+          other.totalCount == this.totalCount &&
+          other.paidBefore == this.paidBefore &&
           other.nextDue == this.nextDue &&
           other.lastDate == this.lastDate &&
           other.confirmFirst == this.confirmFirst &&
@@ -3242,6 +3325,8 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
   final Value<int?> month;
   final Value<String> startDate;
   final Value<String?> endDate;
+  final Value<int?> totalCount;
+  final Value<int> paidBefore;
   final Value<String?> nextDue;
   final Value<String?> lastDate;
   final Value<bool> confirmFirst;
@@ -3264,6 +3349,8 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     this.month = const Value.absent(),
     this.startDate = const Value.absent(),
     this.endDate = const Value.absent(),
+    this.totalCount = const Value.absent(),
+    this.paidBefore = const Value.absent(),
     this.nextDue = const Value.absent(),
     this.lastDate = const Value.absent(),
     this.confirmFirst = const Value.absent(),
@@ -3287,6 +3374,8 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     this.month = const Value.absent(),
     required String startDate,
     this.endDate = const Value.absent(),
+    this.totalCount = const Value.absent(),
+    this.paidBefore = const Value.absent(),
     this.nextDue = const Value.absent(),
     this.lastDate = const Value.absent(),
     this.confirmFirst = const Value.absent(),
@@ -3316,6 +3405,8 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     Expression<int>? month,
     Expression<String>? startDate,
     Expression<String>? endDate,
+    Expression<int>? totalCount,
+    Expression<int>? paidBefore,
     Expression<String>? nextDue,
     Expression<String>? lastDate,
     Expression<bool>? confirmFirst,
@@ -3339,6 +3430,8 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
       if (month != null) 'month': month,
       if (startDate != null) 'start_date': startDate,
       if (endDate != null) 'end_date': endDate,
+      if (totalCount != null) 'total_count': totalCount,
+      if (paidBefore != null) 'paid_before': paidBefore,
       if (nextDue != null) 'next_due': nextDue,
       if (lastDate != null) 'last_date': lastDate,
       if (confirmFirst != null) 'confirm_first': confirmFirst,
@@ -3364,6 +3457,8 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     Value<int?>? month,
     Value<String>? startDate,
     Value<String?>? endDate,
+    Value<int?>? totalCount,
+    Value<int>? paidBefore,
     Value<String?>? nextDue,
     Value<String?>? lastDate,
     Value<bool>? confirmFirst,
@@ -3387,6 +3482,8 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
       month: month ?? this.month,
       startDate: startDate ?? this.startDate,
       endDate: endDate ?? this.endDate,
+      totalCount: totalCount ?? this.totalCount,
+      paidBefore: paidBefore ?? this.paidBefore,
       nextDue: nextDue ?? this.nextDue,
       lastDate: lastDate ?? this.lastDate,
       confirmFirst: confirmFirst ?? this.confirmFirst,
@@ -3450,6 +3547,12 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
     if (endDate.present) {
       map['end_date'] = Variable<String>(endDate.value);
     }
+    if (totalCount.present) {
+      map['total_count'] = Variable<int>(totalCount.value);
+    }
+    if (paidBefore.present) {
+      map['paid_before'] = Variable<int>(paidBefore.value);
+    }
     if (nextDue.present) {
       map['next_due'] = Variable<String>(nextDue.value);
     }
@@ -3487,6 +3590,8 @@ class RecurringRulesCompanion extends UpdateCompanion<RecurringRule> {
           ..write('month: $month, ')
           ..write('startDate: $startDate, ')
           ..write('endDate: $endDate, ')
+          ..write('totalCount: $totalCount, ')
+          ..write('paidBefore: $paidBefore, ')
           ..write('nextDue: $nextDue, ')
           ..write('lastDate: $lastDate, ')
           ..write('confirmFirst: $confirmFirst, ')
@@ -7579,6 +7684,8 @@ typedef $$RecurringRulesTableCreateCompanionBuilder =
       Value<int?> month,
       required String startDate,
       Value<String?> endDate,
+      Value<int?> totalCount,
+      Value<int> paidBefore,
       Value<String?> nextDue,
       Value<String?> lastDate,
       Value<bool> confirmFirst,
@@ -7603,6 +7710,8 @@ typedef $$RecurringRulesTableUpdateCompanionBuilder =
       Value<int?> month,
       Value<String> startDate,
       Value<String?> endDate,
+      Value<int?> totalCount,
+      Value<int> paidBefore,
       Value<String?> nextDue,
       Value<String?> lastDate,
       Value<bool> confirmFirst,
@@ -7774,6 +7883,16 @@ class $$RecurringRulesTableFilterComposer
 
   ColumnFilters<String> get endDate => $composableBuilder(
     column: $table.endDate,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get totalCount => $composableBuilder(
+    column: $table.totalCount,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get paidBefore => $composableBuilder(
+    column: $table.paidBefore,
     builder: (column) => ColumnFilters(column),
   );
 
@@ -7989,6 +8108,16 @@ class $$RecurringRulesTableOrderingComposer
     builder: (column) => ColumnOrderings(column),
   );
 
+  ColumnOrderings<int> get totalCount => $composableBuilder(
+    column: $table.totalCount,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get paidBefore => $composableBuilder(
+    column: $table.paidBefore,
+    builder: (column) => ColumnOrderings(column),
+  );
+
   ColumnOrderings<String> get nextDue => $composableBuilder(
     column: $table.nextDue,
     builder: (column) => ColumnOrderings(column),
@@ -8151,6 +8280,16 @@ class $$RecurringRulesTableAnnotationComposer
 
   GeneratedColumn<String> get endDate =>
       $composableBuilder(column: $table.endDate, builder: (column) => column);
+
+  GeneratedColumn<int> get totalCount => $composableBuilder(
+    column: $table.totalCount,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get paidBefore => $composableBuilder(
+    column: $table.paidBefore,
+    builder: (column) => column,
+  );
 
   GeneratedColumn<String> get nextDue =>
       $composableBuilder(column: $table.nextDue, builder: (column) => column);
@@ -8339,6 +8478,8 @@ class $$RecurringRulesTableTableManager
                 Value<int?> month = const Value.absent(),
                 Value<String> startDate = const Value.absent(),
                 Value<String?> endDate = const Value.absent(),
+                Value<int?> totalCount = const Value.absent(),
+                Value<int> paidBefore = const Value.absent(),
                 Value<String?> nextDue = const Value.absent(),
                 Value<String?> lastDate = const Value.absent(),
                 Value<bool> confirmFirst = const Value.absent(),
@@ -8361,6 +8502,8 @@ class $$RecurringRulesTableTableManager
                 month: month,
                 startDate: startDate,
                 endDate: endDate,
+                totalCount: totalCount,
+                paidBefore: paidBefore,
                 nextDue: nextDue,
                 lastDate: lastDate,
                 confirmFirst: confirmFirst,
@@ -8385,6 +8528,8 @@ class $$RecurringRulesTableTableManager
                 Value<int?> month = const Value.absent(),
                 required String startDate,
                 Value<String?> endDate = const Value.absent(),
+                Value<int?> totalCount = const Value.absent(),
+                Value<int> paidBefore = const Value.absent(),
                 Value<String?> nextDue = const Value.absent(),
                 Value<String?> lastDate = const Value.absent(),
                 Value<bool> confirmFirst = const Value.absent(),
@@ -8407,6 +8552,8 @@ class $$RecurringRulesTableTableManager
                 month: month,
                 startDate: startDate,
                 endDate: endDate,
+                totalCount: totalCount,
+                paidBefore: paidBefore,
                 nextDue: nextDue,
                 lastDate: lastDate,
                 confirmFirst: confirmFirst,

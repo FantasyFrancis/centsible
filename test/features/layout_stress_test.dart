@@ -92,6 +92,26 @@ void main() {
           ),
           today: DateTime(2026, 12, 1),
         );
+        // 階段 18：共 999 期的最大金額（總計卡片的金額很長）、總預算與分類預算（超支）。
+        await db.recurringDao.createRule(
+          RecurringEntry(
+            name: '很長的分期付款名稱' * 3 + '最長的',
+            type: TransactionType.expense,
+            amount: 999999999,
+            accountId: 1,
+            categoryId: food.id,
+          ),
+          Schedule(
+            unit: RepeatUnit.week,
+            day: 7,
+            start: DateTime(2026, 12, 1),
+            totalCount: 999,
+            paidBefore: 1,
+          ),
+          today: DateTime(2026, 12, 1),
+        );
+        await db.budgetsDao.setBudget(amount: 999999999);
+        await db.budgetsDao.setBudget(categoryId: food.id, amount: 1);
         // 階段 10：群組名稱 20 個字、帳戶名稱 30 個字的外幣帳戶、9 位數金額、不計入總資產。
         final longGroup = await db.accountGroupsDao.createGroup(
           name: '很長很長的群組名稱用來測試版面會不會爆',
@@ -301,7 +321,19 @@ void main() {
       await pumpUntilFound(tester, find.byTooltip('新增固定收支'));
       await pumpUntilSettled(tester);
       // 字體 2 倍時這一列很高，中間可能被新增按鈕蓋住，點左上角。
-      final tile = find.byType(RecurringTile);
+      // 上方有總計卡片，字體 2 倍時這一列可能還沒建出來，先捲到看得到。
+      // id 1 是到期要確認的那一項（id 2 是共幾期的分期付款）。
+      final tile = find.byKey(const ValueKey('recurring-1'));
+      await tester.scrollUntilVisible(
+        tile,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(RecurringPage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
       await tester.ensureVisible(tile);
       await pumpUntilSettled(tester);
       await tester.tapAt(tester.getTopLeft(tile) + const Offset(4, 4));
@@ -338,6 +370,55 @@ void main() {
       await pumpUntilFound(tester, find.text('可能的固定收支'));
       await pumpUntilSettled(tester);
       await tester.tap(find.byType(BackButton));
+      await pumpUntilSettled(tester);
+      // 階段 18：共幾期的那一項，表單的期數欄位。
+      final installment = find.byKey(const ValueKey('recurring-2'));
+      await tester.scrollUntilVisible(
+        installment,
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(RecurringPage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await tester.ensureVisible(installment);
+      await pumpUntilSettled(tester);
+      await tester.tapAt(tester.getTopLeft(installment) + const Offset(4, 4));
+      await pumpUntilFound(tester, find.text('編輯固定收支'));
+      await pumpUntilSettled(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('count-hint')),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(TransactionFormPage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await pumpUntilSettled(tester);
+      await tester.tap(find.byType(BackButton));
+      await pumpUntilSettled(tester);
+      await tester.tap(find.byType(BackButton));
+      await pumpUntilSettled(tester);
+      // 階段 18：預算設定頁
+      await tester.scrollUntilVisible(
+        find.text('預算'),
+        200,
+        scrollable: find
+            .descendant(
+              of: find.byType(MorePage),
+              matching: find.byType(Scrollable),
+            )
+            .first,
+      );
+      await pumpUntilSettled(tester);
+      await tester.tap(find.text('預算'));
+      await pumpUntilFound(tester, find.byKey(const Key('budget-total')));
+      await pumpUntilSettled(tester);
+      await tester.drag(find.byType(ListView).last, const Offset(0, -3000));
       await pumpUntilSettled(tester);
       await tester.tap(find.byType(BackButton));
       await pumpUntilSettled(tester);

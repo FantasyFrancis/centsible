@@ -8,6 +8,7 @@ import '../../core/category_icons.dart';
 import '../../data/daos/transactions_dao.dart';
 import '../../data/database.dart';
 import '../../providers.dart';
+import '../budget/budget_card.dart';
 import '../common/adaptive.dart';
 import '../common/month_switcher.dart';
 import '../records/amount_text.dart';
@@ -88,6 +89,7 @@ class _StatsPageState extends ConsumerState<StatsPage>
             data: (entries) => ListView(
               padding: const EdgeInsets.only(bottom: 24),
               children: [
+                BudgetCard(entries: entries, month: month),
                 Padding(
                   padding: const EdgeInsets.fromLTRB(16, 4, 16, 4),
                   child: SegmentedButton<TransactionType>(

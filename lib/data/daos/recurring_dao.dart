@@ -118,6 +118,7 @@ class RecurringDao extends DatabaseAccessor<AppDatabase>
     bool backfill = false,
   }) async {
     final values = await _validated(entry, schedule);
+    schedule = schedule.resolved();
     final from = backfill ? schedule.start : _later(schedule.start, today);
     final next = occurrenceOnOrAfter(schedule, from);
     return into(recurringRules).insert(
@@ -134,6 +135,7 @@ class RecurringDao extends DatabaseAccessor<AppDatabase>
   }) async {
     final rule = await _require(id);
     final values = await _validated(entry, schedule);
+    schedule = schedule.resolved();
     final next = occurrenceOnOrAfter(schedule, _resumeFrom(rule, today));
     await (update(recurringRules)..where((r) => r.id.equals(id))).write(
       values.copyWith(nextDue: Value(next == null ? null : toDateKey(next))),
@@ -309,6 +311,7 @@ class RecurringDao extends DatabaseAccessor<AppDatabase>
     if (name.isEmpty) throw ArgumentError('請輸入名稱');
     if (name.length > 30) throw ArgumentError('名稱最多 30 個字');
     schedule.validate();
+    schedule = schedule.resolved();
     // 欄位組合的規則和紀錄一樣，直接用紀錄的檢查（日期隨便給開始日期）。
     final row = await attachedDatabase.transactionsDao.validatedRow(
       type: entry.type,
@@ -337,6 +340,8 @@ class RecurringDao extends DatabaseAccessor<AppDatabase>
       month: Value(schedule.unit == RepeatUnit.year ? schedule.month : null),
       startDate: toDateKey(schedule.start),
       endDate: Value(schedule.end == null ? null : toDateKey(schedule.end!)),
+      totalCount: Value(schedule.totalCount),
+      paidBefore: Value(schedule.paidBefore),
       confirmFirst: Value(entry.confirmFirst),
     );
   }

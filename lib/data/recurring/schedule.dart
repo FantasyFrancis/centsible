@@ -17,8 +17,11 @@ class Schedule {
     this.month,
     required this.start,
     this.end,
+    this.totalCount,
+    this.paidBefore = 0,
   });
 
+  /// 資料庫裡的設定。「共幾期」的結束日期儲存時已經換算好了，直接用。
   factory Schedule.of(RecurringRule rule) => Schedule(
     unit: rule.unit,
     interval: rule.interval,
@@ -26,6 +29,8 @@ class Schedule {
     month: rule.month,
     start: parseDateKey(rule.startDate),
     end: rule.endDate == null ? null : parseDateKey(rule.endDate!),
+    totalCount: rule.totalCount,
+    paidBefore: rule.paidBefore,
   );
 
   final RepeatUnit unit;
@@ -45,6 +50,37 @@ class Schedule {
   /// 結束日期（含）；null 代表沒有結束。
   final DateTime? end;
 
+  /// 共幾期；null 代表結束方式是「不結束」或「到某一天」。
+  /// 有設的話，[end] 要用 [resolved] 換算成最後一期的日期。
+  final int? totalCount;
+
+  /// 「共幾期」裡，開始日期以前、在 App 以外已經繳了幾期。
+  final int paidBefore;
+
+  /// 從開始日期起，App 要記幾次：總期數扣掉已繳的。
+  int? get countFromStart =>
+      totalCount == null ? null : totalCount! - paidBefore;
+
+  /// 設了「共幾期」時，把 [end] 換成最後一期的日期；其他情況原樣回傳。
+  /// 期數不合理（例如已繳超過總期數）時也原樣回傳，交給 [validate] 報錯。
+  Schedule resolved() {
+    final n = countFromStart;
+    if (n == null || n < 1 || n > maxCount) return this;
+    return Schedule(
+      unit: unit,
+      interval: interval,
+      day: day,
+      month: month,
+      start: start,
+      end: nthOccurrence(this, n),
+      totalCount: totalCount,
+      paidBefore: paidBefore,
+    );
+  }
+
+  /// 「共幾期」最多幾期。
+  static const maxCount = 999;
+
   /// 檢查設定是否合理，錯誤訊息是中文，可以直接顯示。
   void validate() {
     if (interval < 1 || interval > 99) throw ArgumentError('間隔要在 1 到 99 之間');
@@ -58,6 +94,17 @@ class Schedule {
           throw ArgumentError('請選擇月份');
         }
         if (day < 1 || day > 31) throw ArgumentError('日期要在 1 到 31 號之間');
+    }
+    if (totalCount != null) {
+      if (totalCount! < 1 || totalCount! > maxCount) {
+        throw ArgumentError('期數要在 1 到 $maxCount 之間');
+      }
+      if (paidBefore < 0) throw ArgumentError('已繳期數不能是負的');
+      if (paidBefore >= totalCount!) {
+        throw ArgumentError('已繳期數要少於總期數');
+      }
+    } else if (paidBefore != 0) {
+      throw ArgumentError('只有設定共幾期時，才能填已繳期數');
     }
     if (end != null && end!.isBefore(start)) {
       throw ArgumentError('結束日期不能早於開始日期');
@@ -120,6 +167,24 @@ DateTime? occurrenceOnOrAfter(Schedule s, DateTime from) {
 /// [date] 之後（不含當天）的下一次。
 DateTime? occurrenceAfter(Schedule s, DateTime date) =>
     occurrenceOnOrAfter(s, _addDays(_dateOnly(date), 1));
+
+/// 從開始日期起的第 [n] 次（第 1 次是開始日期當天或之後最近的一次）。
+/// 不管結束日期：用來從「共幾期」算出結束日期。
+DateTime nthOccurrence(Schedule s, int n) {
+  if (n < 1) throw ArgumentError.value(n, 'n', '至少是 1');
+  final open = Schedule(
+    unit: s.unit,
+    interval: s.interval,
+    day: s.day,
+    month: s.month,
+    start: s.start,
+  );
+  var date = occurrenceOnOrAfter(open, s.start)!;
+  for (var i = 1; i < n; i++) {
+    date = occurrenceAfter(open, date)!;
+  }
+  return date;
+}
 
 /// [from] 到 [to]（都含）之間的每一次。
 List<DateTime> occurrencesBetween(Schedule s, DateTime from, DateTime to) {

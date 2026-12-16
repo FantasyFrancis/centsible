@@ -144,6 +144,13 @@ class _TransactionFormPageState extends ConsumerState<TransactionFormPage> {
         month: rule.month,
         start: parseDateKey(rule.startDate),
         end: rule.endDate == null ? null : parseDateKey(rule.endDate!),
+        endMode: rule.totalCount != null
+            ? EndMode.count
+            : rule.endDate != null
+            ? EndMode.date
+            : EndMode.none,
+        totalCount: rule.totalCount,
+        paidBefore: rule.paidBefore,
         confirmFirst: rule.confirmFirst,
       );
       // 金額要等帳戶載入才知道幣別，見 _fillRecurringAmounts。

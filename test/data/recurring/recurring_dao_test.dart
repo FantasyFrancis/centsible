@@ -348,6 +348,73 @@ void main() {
       );
     });
   });
+  group('共幾期（階段 18）', () {
+    Schedule counted(String start, int total, {int paid = 0}) => Schedule(
+      unit: RepeatUnit.month,
+      day: 5,
+      start: d(start),
+      totalCount: total,
+      paidBefore: paid,
+    );
+
+    test('存下總期數、已繳期數，結束日期換算成最後一期', () async {
+      final id = await dao.createRule(
+        expense(amount: 5000),
+        counted('2026-12-01', 60, paid: 24),
+        today: d('2026-12-01'),
+      );
+      final rule = (await dao.findById(id))!;
+      expect(rule.totalCount, 60);
+      expect(rule.paidBefore, 24);
+      expect(rule.endDate, '2029-11-05');
+      expect(rule.nextDue, '2026-12-05');
+    });
+
+    test('記完最後一期就結束，不會多記', () async {
+      final id = await dao.createRule(
+        expense(),
+        counted('2026-10-01', 3),
+        today: d('2026-10-01'),
+      );
+      final result = await dao.runDue(d('2027-06-01'));
+      expect(result.created, hasLength(3));
+      expect((await entries()).map((e) => e.occurredOn), [
+        '2026-10-05',
+        '2026-11-05',
+        '2026-12-05',
+      ]);
+      expect((await dao.findById(id))!.nextDue, isNull);
+    });
+
+    test('修改：改成不結束時清掉期數', () async {
+      final id = await dao.createRule(
+        expense(),
+        counted('2026-12-01', 12),
+        today: d('2026-12-01'),
+      );
+      await dao.updateRule(
+        id,
+        expense(),
+        monthly(5, '2026-12-01'),
+        today: d('2026-12-01'),
+      );
+      final rule = (await dao.findById(id))!;
+      expect(rule.totalCount, isNull);
+      expect(rule.paidBefore, 0);
+      expect(rule.endDate, isNull);
+    });
+
+    test('已繳期數不能大於等於總期數', () async {
+      await expectLater(
+        dao.createRule(
+          expense(),
+          counted('2026-12-01', 12, paid: 12),
+          today: d('2026-12-01'),
+        ),
+        throwsArgumentError,
+      );
+    });
+  });
 }
 
 Future<String> _name(AppDatabase db, int categoryId) async =>

@@ -162,3 +162,8 @@ final pendingRecurringProvider = Provider<List<PendingOccurrence>>((ref) {
   final rules = ref.watch(recurringRulesProvider).value ?? const [];
   return pendingOccurrences(rules, ref.watch(todayProvider));
 });
+
+/// 預算（每月總預算是 categoryId 為 null 的那一筆）。
+final budgetsProvider = StreamProvider<List<Budget>>((ref) {
+  return ref.watch(databaseProvider).budgetsDao.watchAll();
+});

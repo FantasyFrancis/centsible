@@ -64,7 +64,7 @@ class AppDatabase extends _$AppDatabase {
   static const applicationId = 0x584A5A42;
 
   /// 每次改資料表結構都要把這個數字加 1，並在 onUpgrade 寫遷移。
-  static const currentSchemaVersion = 6;
+  static const currentSchemaVersion = 7;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -125,6 +125,17 @@ class AppDatabase extends _$AppDatabase {
       // 1.1.0：帳戶的別名（帳號末碼、匯入時記住的對應）。
       from5To6: (m, schema) async {
         await m.createTable(schema.accountAliases);
+      },
+      // 1.3.0：固定收支的「共幾期」與「已繳幾期」。
+      from6To7: (m, schema) async {
+        await m.addColumn(
+          schema.recurringRules,
+          schema.recurringRules.totalCount,
+        );
+        await m.addColumn(
+          schema.recurringRules,
+          schema.recurringRules.paidBefore,
+        );
       },
     ),
     beforeOpen: (details) async {
