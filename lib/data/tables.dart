@@ -304,3 +304,46 @@ class Budgets extends Table {
   // ignore: recursive_getters
   IntColumn get amount => integer().check(amount.isBiggerThanValue(0))();
 }
+
+/// 常用範本（階段 19，資料庫版本 8）：例如「早餐 $60・現金」，
+/// 在新增紀錄畫面點一下就記好一筆。欄位和紀錄一樣，只是沒有日期。
+///
+/// 範本只是捷徑：用到的帳戶、分類、子分類被刪除時，範本跟著刪除
+/// （紀錄或固定收支用到的帳戶、分類本來就不能刪，所以實際上很少發生）。
+@DataClassName('QuickTemplate')
+class QuickTemplates extends Table {
+  IntColumn get id => integer().autoIncrement()();
+  TextColumn get name => text().withLength(min: 1, max: 20)();
+  TextColumn get type => textEnum<TransactionType>()();
+  // ignore: recursive_getters
+  IntColumn get amount => integer().check(amount.isBiggerThanValue(0))();
+  IntColumn get accountId =>
+      integer().references(Accounts, #id, onDelete: KeyAction.cascade)();
+  IntColumn get toAccountId => integer().nullable().references(
+    Accounts,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get toAmount => integer().nullable()();
+  IntColumn get categoryId => integer().nullable().references(
+    Categories,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  IntColumn get subcategoryId => integer().nullable().references(
+    Subcategories,
+    #id,
+    onDelete: KeyAction.cascade,
+  )();
+  TextColumn get note => text().withDefault(const Constant(''))();
+  IntColumn get sortOrder => integer().withDefault(const Constant(0))();
+
+  /// 和紀錄一樣，由資料庫保證類型和欄位的組合合理。
+  @override
+  List<String> get customConstraints => [
+    "CHECK ((type = 'transfer' AND to_account_id IS NOT NULL "
+        "AND to_account_id <> account_id AND category_id IS NULL) "
+        "OR (type <> 'transfer' AND to_account_id IS NULL "
+        "AND category_id IS NOT NULL))",
+  ];
+}

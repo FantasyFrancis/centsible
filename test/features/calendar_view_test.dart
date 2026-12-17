@@ -129,7 +129,7 @@ void main() {
     await tester.tap(find.text('在這天記一筆'));
     await pumpUntilFound(tester, find.byKey(const Key('amount')));
     await pumpUntilSettled(tester);
-    expect(find.text('2026年12月10日 星期四'), findsOneWidget);
+    expect(find.text('12月10日 星期四'), findsOneWidget);
   });
 
   testWidgets('月曆檢視裡按 ＋，預設日期是選到的那天', (tester) async {
@@ -140,7 +140,7 @@ void main() {
     await tester.tap(find.byTooltip('新增紀錄'));
     await pumpUntilFound(tester, find.byKey(const Key('amount')));
     await pumpUntilSettled(tester);
-    expect(find.text('2026年12月24日 星期四'), findsOneWidget);
+    expect(find.text('12月24日 星期四'), findsOneWidget);
 
     // 存一筆，格子馬上出現金額。
     await tester.enterText(find.byKey(const Key('amount')), '300');
@@ -164,7 +164,7 @@ void main() {
     await tester.tap(find.byTooltip('新增紀錄'));
     await pumpUntilFound(tester, find.byKey(const Key('amount')));
     await pumpUntilSettled(tester);
-    expect(find.text('2026年12月2日 星期三'), findsOneWidget);
+    expect(find.text('12月2日 星期三'), findsOneWidget);
   });
 
   testWidgets('往右滑看上個月，往左滑回來', (tester) async {

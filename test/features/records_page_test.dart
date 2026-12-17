@@ -60,7 +60,7 @@ void main() {
 
     await openNewForm(tester);
     await tester.enterText(find.byKey(const Key('amount')), '120');
-    await tester.tap(find.widgetWithText(ChoiceChip, '飲食'));
+    await tapVisible(tester, categoryButton('飲食'));
     await tester.enterText(find.widgetWithText(TextFormField, '備註（選填）'), '午餐');
     await tester.pump();
     await tapSave(tester);

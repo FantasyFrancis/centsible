@@ -7,6 +7,7 @@ import '../../core/app_info.dart';
 import '../../core/app_links.dart';
 import '../../core/money.dart';
 import '../../providers.dart';
+import '../templates/templates_page.dart';
 import '../budget/budget_page.dart';
 import '../categories/categories_page.dart';
 import '../common/adaptive.dart';
@@ -20,7 +21,7 @@ import 'screenshot_import_page.dart';
 /// 「更多」分頁：所有設定集中在這裡（階段 14 整理成四組）。
 ///
 /// - 資料：備份與還原、匯入、截圖匯入、匯出 CSV
-/// - 記帳設定：固定收支、預算、分類管理
+/// - 記帳設定：固定收支、預算、常用範本、分類管理
 /// - 外觀：跟著系統／淺色／深色
 /// - 關於：版本、授權
 class MorePage extends ConsumerWidget {
@@ -91,6 +92,15 @@ class MorePage extends ConsumerWidget {
               trailing: const Icon(Icons.chevron_right),
               onTap: () => Navigator.of(context)
                   .push(MaterialPageRoute(builder: (_) => const BudgetPage())),
+            ),
+            ListTile(
+              leading: const Icon(Icons.bookmark_outline),
+              title: const Text('常用範本'),
+              subtitle: Text(_templatesSummary(ref)),
+              trailing: const Icon(Icons.chevron_right),
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const TemplatesPage())),
             ),
             ListTile(
               leading: const Icon(Icons.category_outlined),
@@ -197,6 +207,11 @@ class MorePage extends ConsumerWidget {
       ),
     );
     if (chosen != null) await ref.read(themeModeProvider.notifier).set(chosen);
+  }
+
+  static String _templatesSummary(WidgetRef ref) {
+    final count = ref.watch(templatesProvider).value?.length ?? 0;
+    return count == 0 ? '常記的花費，點一下就記好' : '$count 個';
   }
 
   static String _budgetSummary(WidgetRef ref) {

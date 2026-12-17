@@ -65,11 +65,11 @@ void main() {
     testWidgets('選子分類存檔，列表顯示「飲食・午餐」', (tester) async {
       await openNewForm(tester);
       // 預設選第一個分類（飲食），子分類預設不指定。
-      expect(isSelected(tester, '飲食'), isTrue);
+      expect(isCategorySelected(tester, '飲食'), isTrue);
       expect(isSelected(tester, '午餐'), isFalse);
 
       await tester.enterText(find.byKey(const Key('amount')), '150');
-      await tester.tap(chip('午餐'));
+      await tapVisible(tester, chip('午餐'));
       await tester.pump();
       expect(isSelected(tester, '午餐'), isTrue);
       await save(tester);
@@ -81,9 +81,9 @@ void main() {
     testWidgets('不選子分類也可以存；再點一次已選的子分類會取消', (tester) async {
       await openNewForm(tester);
       await tester.enterText(find.byKey(const Key('amount')), '80');
-      await tester.tap(chip('飲料'));
+      await tapVisible(tester, chip('飲料'));
       await tester.pump();
-      await tester.tap(chip('飲料'));
+      await tapVisible(tester, chip('飲料'));
       await tester.pump();
       expect(isSelected(tester, '飲料'), isFalse);
       await save(tester);
@@ -94,13 +94,13 @@ void main() {
 
     testWidgets('換主分類時，子分類跟著換，選過的子分類清掉', (tester) async {
       await openNewForm(tester);
-      await tester.tap(chip('午餐'));
+      await tapVisible(tester, chip('午餐'));
       await tester.pump();
-      await tester.tap(chip('交通'));
+      await tapVisible(tester, categoryButton('交通'));
       await pumpUntilFound(tester, chip('加油費'));
       expect(chip('午餐'), findsNothing);
 
-      await tester.tap(chip('飲食'));
+      await tapVisible(tester, categoryButton('飲食'));
       await pumpUntilFound(tester, chip('午餐'));
       expect(isSelected(tester, '午餐'), isFalse);
     });
@@ -144,7 +144,7 @@ void main() {
       await pumpUntilSettled(tester);
       expect(isSelected(tester, '晚餐'), isTrue);
 
-      await tester.tap(chip('宵夜'));
+      await tapVisible(tester, chip('宵夜'));
       await tester.pump();
       await save(tester);
       expect(find.text('飲食・宵夜'), findsOneWidget);

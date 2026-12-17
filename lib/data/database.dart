@@ -9,6 +9,7 @@ import 'daos/budgets_dao.dart';
 import 'daos/categories_dao.dart';
 import 'daos/recurring_dao.dart';
 import 'daos/subcategories_dao.dart';
+import 'daos/templates_dao.dart';
 import 'daos/transactions_dao.dart';
 import 'database.steps.dart';
 import 'seed.dart';
@@ -29,6 +30,7 @@ part 'database.g.dart';
     RecurringRules,
     Transactions,
     Budgets,
+    QuickTemplates,
   ],
   daos: [
     AccountAliasesDao,
@@ -39,6 +41,7 @@ part 'database.g.dart';
     TransactionsDao,
     BudgetsDao,
     RecurringDao,
+    TemplatesDao,
   ],
   include: {'triggers.drift'},
 )
@@ -64,7 +67,7 @@ class AppDatabase extends _$AppDatabase {
   static const applicationId = 0x584A5A42;
 
   /// 每次改資料表結構都要把這個數字加 1，並在 onUpgrade 寫遷移。
-  static const currentSchemaVersion = 7;
+  static const currentSchemaVersion = 8;
 
   @override
   int get schemaVersion => currentSchemaVersion;
@@ -136,6 +139,10 @@ class AppDatabase extends _$AppDatabase {
           schema.recurringRules,
           schema.recurringRules.paidBefore,
         );
+      },
+      // 1.4.0：常用範本。
+      from7To8: (m, schema) async {
+        await m.createTable(schema.quickTemplates);
       },
     ),
     beforeOpen: (details) async {

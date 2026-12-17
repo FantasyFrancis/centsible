@@ -30,8 +30,13 @@ void main() {
       find.widgetWithText(NavigationDestination, '更多'),
     );
     await tester.tap(find.widgetWithText(NavigationDestination, '更多'));
-    await pumpUntilFound(tester, find.byKey(const Key('appearance-tile')));
-    await tester.ensureVisible(find.byKey(const Key('appearance-tile')));
+    await pumpUntilSettled(tester);
+    // 「更多」越來越長，外觀那一項可能還沒建出來，要捲下去。
+    await tester.scrollUntilVisible(
+      find.byKey(const Key('appearance-tile')),
+      200,
+      scrollable: find.byType(Scrollable).last,
+    );
     await pumpUntilSettled(tester);
   }
 

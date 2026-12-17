@@ -255,6 +255,15 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
     return (delete(transactions)..where((t) => t.id.equals(id))).go();
   }
 
+  /// 最近新增的 [limit] 筆紀錄，後新增的在前（依編號，不是日期）。
+  /// 新增紀錄畫面用來排常用分類、記住帳戶、建議備註（階段 19）。
+  Stream<List<TransactionEntry>> watchRecent({int limit = 2000}) {
+    return (select(transactions)
+          ..orderBy([(t) => OrderingTerm.desc(t.id)])
+          ..limit(limit))
+        .watch();
+  }
+
   /// 監看某個月份的紀錄，日期新的在前；同一天內後新增的在前。
   Stream<List<TransactionEntry>> watchMonth(int year, int month) {
     final range = monthRange(year, month);

@@ -112,6 +112,28 @@ void main() {
         );
         await db.budgetsDao.setBudget(amount: 999999999);
         await db.budgetsDao.setBudget(categoryId: food.id, amount: 1);
+        // 階段 19：名稱 20 個字、9 位數金額的常用範本；很長的備註（備註建議）。
+        final firstAccount = (await db.accountsDao.watchBalances().first)
+            .first
+            .account
+            .id;
+        for (var i = 0; i < 3; i++) {
+          await db.templatesDao.createTemplate(
+            name: '很長很長的範本名稱用來測試版面會不會爆$i',
+            type: TransactionType.expense,
+            amount: 999999999,
+            accountId: firstAccount,
+            categoryId: food.id,
+          );
+        }
+        await db.transactionsDao.addEntry(
+          type: TransactionType.expense,
+          amount: 1,
+          accountId: firstAccount,
+          categoryId: food.id,
+          date: DateTime(2026, 11, 1),
+          note: '很長的備註' * 6,
+        );
         // 階段 10：群組名稱 20 個字、帳戶名稱 30 個字的外幣帳戶、9 位數金額、不計入總資產。
         final longGroup = await db.accountGroupsDao.createGroup(
           name: '很長很長的群組名稱用來測試版面會不會爆',
@@ -429,16 +451,28 @@ void main() {
       await tester.tap(find.byTooltip('新增紀錄'));
       await pumpUntilFound(tester, find.byKey(const Key('amount')));
       await pumpUntilSettled(tester);
+      // 階段 19：算式和結果、計算機鍵盤、常用範本、全部分類、備註建議。
+      await tester.enterText(
+        find.byKey(const Key('amount')),
+        '999999999÷3×2',
+      );
+      await pumpUntilSettled(tester);
+      expect(find.byKey(const Key('key-backspace')), findsOneWidget);
+      expect(find.byKey(const Key('save-next')), findsOneWidget);
+      await tapVisible(tester, find.byKey(const Key('category-more')));
+      await pumpUntilSettled(tester);
+      final formScroll = find.descendant(
+        of: find.byKey(const Key('form-scroll')),
+        matching: find.byType(Scrollable),
+      );
       await tester.scrollUntilVisible(
         find.text('很長很長的子分類名稱用來測試版面會不會爆'),
         200,
-        scrollable: find
-            .descendant(
-              of: find.byType(TransactionFormPage),
-              matching: find.byType(Scrollable),
-            )
-            .first,
+        scrollable: formScroll.first,
       );
+      await pumpUntilSettled(tester);
+      await tapVisible(tester, find.byKey(const Key('note')));
+      await pumpUntilFound(tester, find.byKey(const Key('note-suggestions')));
       await pumpUntilSettled(tester);
       await tester.tap(find.byType(BackButton));
       await pumpUntilSettled(tester);

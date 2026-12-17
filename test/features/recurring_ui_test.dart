@@ -247,7 +247,14 @@ void main() {
     await tester.tap(find.byKey(const ValueKey('suggestion-0')));
     await pumpUntilFound(tester, find.text('新增固定收支'));
     await pumpUntilSettled(tester);
-    expect(find.widgetWithText(TextFormField, 'Netflix'), findsOneWidget); // 名稱
+    // 名稱和備註都帶入 Netflix。
+    expect(
+      find.descendant(
+        of: find.byKey(const Key('recurring-name')),
+        matching: find.text('Netflix'),
+      ),
+      findsOneWidget,
+    );
     expect(find.text('390'), findsOneWidget);
     await save(tester);
     await pumpUntilFound(tester, find.text('已新增固定收支'));

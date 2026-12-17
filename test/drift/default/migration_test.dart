@@ -521,4 +521,39 @@ void main() {
       expect(rule.endDate, '2027-11-05');
     });
   });
+
+  group('版本 7 → 8：手機上 1.3.0 的資料', () {
+    late AppDatabase db;
+
+    setUp(() async {
+      final schema = await verifier.schemaAt(7);
+      schema.rawDatabase.execute('''
+        INSERT INTO account_groups (id, name, icon, sort_order, default_type)
+          VALUES (1, '現金', 'cash', 0, 'cash');
+        INSERT INTO accounts (id, name, type, initial_balance, sort_order, is_archived, created_at, group_id, currency, exchange_rate, include_in_total)
+          VALUES (1, '錢包', 'cash', 1000, 0, 0, 1764633600, 1, 'TWD', 1.0, 1);
+        INSERT INTO categories (id, name, type, icon, color, sort_order, is_default, is_hidden)
+          VALUES (1, '飲食', 'expense', 'restaurant', 4293880832, 0, 1, 0);
+        INSERT INTO transactions (id, type, amount, account_id, category_id, occurred_on, note, created_at, updated_at)
+          VALUES (1, 'expense', 60, 1, 1, '2026-12-01', '早餐', 1764633600, 1764633600);
+      ''');
+      db = AppDatabase(schema.newConnection());
+      await verifier.migrateAndValidate(db, AppDatabase.currentSchemaVersion);
+    });
+    tearDown(() => db.close());
+
+    test('舊資料不變，常用範本是空的，可以新增', () async {
+      expect(await db.transactionsDao.allDetails(), hasLength(1));
+      expect(await db.templatesDao.watchAll().first, isEmpty);
+      await db.templatesDao.createTemplate(
+        name: '早餐',
+        type: TransactionType.expense,
+        amount: 60,
+        accountId: 1,
+        categoryId: 1,
+      );
+      final list = await db.templatesDao.watchAll().first;
+      expect(list.single.name, '早餐');
+    });
+  });
 }

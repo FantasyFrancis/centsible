@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'data/daos/accounts_dao.dart';
 import 'data/daos/recurring_dao.dart';
 import 'data/daos/transactions_dao.dart';
+import 'features/records/form_hints.dart';
 import 'data/database.dart';
 
 /// 整個 App 共用同一個資料庫連線。
@@ -166,4 +167,18 @@ final pendingRecurringProvider = Provider<List<PendingOccurrence>>((ref) {
 /// 預算（每月總預算是 categoryId 為 null 的那一筆）。
 final budgetsProvider = StreamProvider<List<Budget>>((ref) {
   return ref.watch(databaseProvider).budgetsDao.watchAll();
+});
+
+/// 新增紀錄畫面的提示：常用分類、各分類上次用的帳戶、以前打過的備註（階段 19）。
+final formHintsProvider = StreamProvider<FormHints>((ref) {
+  return ref
+      .watch(databaseProvider)
+      .transactionsDao
+      .watchRecent()
+      .map(FormHints.fromRecent);
+});
+
+/// 常用範本，依排列順序（階段 19）。
+final templatesProvider = StreamProvider<List<QuickTemplate>>((ref) {
+  return ref.watch(databaseProvider).templatesDao.watchAll();
 });

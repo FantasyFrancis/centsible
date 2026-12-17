@@ -51,6 +51,7 @@ const backupTables = [
   'recurring_rules',
   'transactions',
   'budgets',
+  'quick_templates',
 ];
 
 /// 每個版本的備份都一定有的資料表。子分類表是版本 2 才加的，

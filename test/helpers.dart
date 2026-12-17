@@ -8,6 +8,7 @@ import 'package:centsible/features/accounts/account_view_settings.dart';
 import 'package:centsible/features/more/appearance_settings.dart';
 import 'package:centsible/features/more/backup_providers.dart';
 import 'package:centsible/features/more/screenshot_import_page.dart';
+import 'package:centsible/features/records/category_grid.dart';
 import 'package:centsible/providers.dart';
 import 'package:drift/drift.dart' show DatabaseConnection;
 import 'package:drift/native.dart';
@@ -244,4 +245,36 @@ Future<void> scrollToAndTap(
   );
   await pumpUntilSettled(tester);
   await tester.tap(target);
+}
+
+
+/// 新增紀錄表單裡的分類按鈕（階段 19 改成圖示格子，不再是 ChoiceChip）。
+Finder categoryButton(String name) => find.descendant(
+  of: find.byType(CategoryGrid),
+  matching: find.text(name),
+);
+
+/// 表單裡這個分類是不是選取中。
+bool isCategorySelected(WidgetTester tester, String name) {
+  final semantics = tester.widget<Semantics>(
+    find
+        .ancestor(
+          of: categoryButton(name),
+          matching: find.byWidgetPredicate(
+            (w) => w is Semantics && w.properties.selected != null,
+          ),
+        )
+        .first,
+  );
+  return semantics.properties.selected!;
+}
+
+/// 先捲到看得到再點。新增紀錄表單下面有計算機鍵盤，比較下面的欄位常常在畫面外。
+///
+/// 剛打完金額時，輸入框會自己捲回游標的位置（有動畫），要等它停了再捲，否則會點歪。
+Future<void> tapVisible(WidgetTester tester, Finder finder) async {
+  await pumpUntilSettled(tester);
+  await tester.ensureVisible(finder);
+  await pumpUntilSettled(tester);
+  await tester.tap(finder);
 }

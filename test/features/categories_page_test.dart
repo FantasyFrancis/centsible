@@ -135,8 +135,8 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await pumpUntilSettled(tester);
     await tester.tap(find.byTooltip('新增紀錄'));
-    await pumpUntilFound(tester, find.widgetWithText(ChoiceChip, '飲食'));
-    expect(find.widgetWithText(ChoiceChip, '購物'), findsNothing);
+    await pumpUntilFound(tester, categoryButton('飲食'));
+    expect(categoryButton('購物'), findsNothing);
   });
 
   testWidgets('有紀錄的分類不能刪除；沒有紀錄的可以', (tester) async {
@@ -207,9 +207,9 @@ void main() {
     await pumpApp(tester, db);
     await pumpUntilFound(tester, find.byTooltip('新增紀錄'));
     await tester.tap(find.byTooltip('新增紀錄'));
-    await pumpUntilFound(tester, find.widgetWithText(ChoiceChip, '購物'));
+    await pumpUntilFound(tester, categoryButton('購物'));
     await pumpUntilSettled(tester);
-    await tester.tap(find.widgetWithText(ChoiceChip, '購物'));
+    await tapVisible(tester, categoryButton('購物'));
     await tester.pump();
 
     // 從表單的「管理」進入分類管理，隱藏「購物」。
@@ -222,10 +222,7 @@ void main() {
     await tester.tap(find.byType(BackButton));
     await pumpUntilSettled(tester);
 
-    expect(find.widgetWithText(ChoiceChip, '購物'), findsNothing);
-    final food = tester.widget<ChoiceChip>(
-      find.widgetWithText(ChoiceChip, '飲食'),
-    );
-    expect(food.selected, isTrue);
+    expect(categoryButton('購物'), findsNothing);
+    expect(isCategorySelected(tester, '飲食'), isTrue);
   });
 }
