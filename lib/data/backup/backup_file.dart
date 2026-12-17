@@ -45,6 +45,8 @@ class BackupSummary {
 const backupTables = [
   'account_groups',
   'accounts',
+  // 帳戶別名（版本 6，階段 16）：1.4.1 以前漏了這張表，還原後截圖匯入記住的帳戶對應會不見。
+  'account_aliases',
   'categories',
   'subcategories',
   'import_batches',

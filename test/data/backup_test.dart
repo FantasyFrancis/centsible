@@ -83,6 +83,17 @@ void main() {
       today: DateTime(2026, 11, 1),
     );
     await source.recurringDao.runDue(DateTime(2026, 11, 1));
+    // 帳戶別名：一個對應到信用卡、一個「不是我的帳戶」（階段 16）。
+    await source.accountAliasesDao.remember('822-****1234', card);
+    await source.accountAliasesDao.remember('房東', null);
+    // 常用範本（階段 19）。
+    await source.templatesDao.createTemplate(
+      name: '飼料',
+      type: TransactionType.expense,
+      amount: 450,
+      accountId: card,
+      categoryId: pet,
+    );
   }
 
   /// 手機上原本的資料：一筆不同的紀錄。
@@ -94,6 +105,7 @@ void main() {
       date: DateTime(2026, 12, 1),
       note: '原本的資料',
     );
+    await target.accountAliasesDao.remember('手機上原本的別名', null);
   }
 
   /// 每個資料表的所有內容，用來比較兩個資料庫是否完全一樣。
@@ -191,6 +203,31 @@ void main() {
       await pumpEventQueue();
       expect(updates.last, ['現金', '銀行', '信用卡']);
       await sub.cancel();
+    });
+
+    test('帳戶別名跟著還原；手機上原本的別名被取代（1.4.1 以前會弄丟）', () async {
+      final file = await backupOfSource();
+      await seedTarget();
+
+      await serviceFor(target).restore(file.path);
+
+      final aliases = await target.accountAliasesDao.all();
+      expect(
+        {for (final a in aliases) a.alias: a.accountId},
+        {'822-****1234': 3, '房東': null},
+      );
+    });
+
+    test('資料庫裡每一張資料表都在備份清單裡（之後加新的表不會漏掉）', () async {
+      final rows = await source
+          .customSelect(
+            "SELECT name FROM sqlite_master WHERE type = 'table' "
+            "AND name NOT LIKE 'sqlite_%'",
+          )
+          .get();
+      final tables = {for (final r in rows) r.read<String>('name')};
+      expect(tables, isNotEmpty);
+      expect(backupTables.toSet(), tables);
     });
 
     test('備份檔本身不會被改動', () async {
