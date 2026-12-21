@@ -3,6 +3,9 @@ import 'package:drift/drift.dart';
 import '../../core/currency.dart';
 import '../../core/local_date.dart';
 import '../database.dart';
+import 'record_search.dart';
+
+export 'record_search.dart';
 
 part 'transactions_dao.g.dart';
 
@@ -336,6 +339,176 @@ class TransactionsDao extends DatabaseAccessor<AppDatabase>
         OrderingTerm.asc(transactions.id),
       ]);
     return (await query.get()).map(read).toList();
+  }
+
+  /// 一次載入幾筆搜尋結果（實際會多載幾筆，補滿最後一天）。
+  static const searchPageSize = 200;
+
+  /// 搜尋紀錄（階段 20）：符合 [search] 的筆數與合計，加上最新的約 [limit] 筆。
+  ///
+  /// 五萬筆紀錄的實測（桌機）：比對備註約 6 毫秒、合計約 20–40 毫秒、讀 200 筆約 6 毫秒；
+  /// 但把五萬筆全部讀成 [TransactionDetails] 要 700 毫秒，所以分批載入。
+  /// 載入的最後一天一定是完整的：先找出第 [limit] 筆的日期，再讀到那一天為止。
+  Future<SearchResult> search(RecordSearch search, {required int limit}) async {
+    final where = _searchWhere(search);
+
+    // 合計：台幣帳戶直接加總；外幣依金額分組，每一筆各自換算、四捨五入，
+    // 結果和 Totals.of 一筆一筆加完全相同。
+    final key = CustomExpression<int>(
+      "CASE WHEN accounts.currency = 'TWD' THEN 0 ELSE transactions.amount END",
+    );
+    final total = transactions.amount.sum();
+    final count = transactions.id.count();
+    final totalsQuery =
+        selectOnly(transactions).join([
+            innerJoin(
+              accounts,
+              accounts.id.equalsExp(transactions.accountId),
+              useColumns: false,
+            ),
+          ])
+          ..addColumns([
+            transactions.type,
+            accounts.currency,
+            accounts.exchangeRate,
+            key,
+            total,
+            count,
+          ])
+          ..where(where)
+          ..groupBy([transactions.type, transactions.accountId, key]);
+    var matched = 0;
+    var income = 0;
+    var expense = 0;
+    for (final row in await totalsQuery.get()) {
+      final n = row.read(count)!;
+      matched += n;
+      final type = transactions.type.converter.fromSql(
+        row.read(transactions.type)!,
+      );
+      if (type == TransactionType.transfer) continue;
+      final code = row.read(accounts.currency)!;
+      final twdSum = code == twd
+          ? row.read(total)!
+          : n * toTwd(row.read(key)!, code, row.read(accounts.exchangeRate)!);
+      if (type == TransactionType.income) {
+        income += twdSum;
+      } else {
+        expense += twdSum;
+      }
+    }
+
+    // 第 limit 筆的日期；不到 limit 筆時是 null，全部讀出來。
+    String? cutoff;
+    if (matched > limit) {
+      final cutoffQuery =
+          selectOnly(transactions).join([
+              innerJoin(
+                accounts,
+                accounts.id.equalsExp(transactions.accountId),
+                useColumns: false,
+              ),
+            ])
+            ..addColumns([transactions.occurredOn])
+            ..where(where)
+            ..orderBy([
+              OrderingTerm.desc(transactions.occurredOn),
+              OrderingTerm.desc(transactions.id),
+            ])
+            ..limit(1, offset: limit - 1);
+      cutoff = (await cutoffQuery.getSingle()).read(transactions.occurredOn);
+    }
+
+    final (query, read) = _detailsQuery();
+    query
+      ..where(
+        cutoff == null
+            ? where
+            : where & transactions.occurredOn.isBiggerOrEqualValue(cutoff),
+      )
+      ..orderBy([
+        OrderingTerm.desc(transactions.occurredOn),
+        OrderingTerm.desc(transactions.id),
+      ]);
+    final items = (await query.get()).map(read).toList();
+    return SearchResult(
+      items: items,
+      count: matched,
+      income: income,
+      expense: expense,
+    );
+  }
+
+  /// 和 [search] 一樣，紀錄、帳戶、分類有變動時自動重新搜尋（例如在結果裡改了一筆）。
+  Stream<SearchResult> watchSearch(RecordSearch search, {required int limit}) {
+    final updates = attachedDatabase.tableUpdates(
+      TableUpdateQuery.onAllTables([
+        transactions,
+        accounts,
+        categories,
+        subcategories,
+      ]),
+    );
+    return Stream.multi((controller) {
+      // 一次只跑一個查詢；跑的時候又有變動，跑完再補一次最新的。
+      var running = false;
+      var dirty = false;
+      Future<void> run() async {
+        if (running) {
+          dirty = true;
+          return;
+        }
+        running = true;
+        do {
+          dirty = false;
+          try {
+            final result = await this.search(search, limit: limit);
+            if (!controller.isClosed) controller.add(result);
+          } catch (error, stack) {
+            if (!controller.isClosed) controller.addError(error, stack);
+          }
+        } while (dirty && !controller.isClosed);
+        running = false;
+      }
+
+      run();
+      final sub = updates.listen((_) => run());
+      controller.onCancel = sub.cancel;
+    });
+  }
+
+  Expression<bool> _searchWhere(RecordSearch search) {
+    final conditions = <Expression<bool>>[
+      for (final word in search.words)
+        transactions.note.like('%${escapeLike(word)}%', escapeChar: r'\'),
+      if (search.from != null)
+        transactions.occurredOn.isBiggerOrEqualValue(search.from!),
+      if (search.to != null)
+        transactions.occurredOn.isSmallerOrEqualValue(search.to!),
+      if (search.types.isNotEmpty) transactions.type.isInValues(search.types),
+      if (search.accountIds.isNotEmpty)
+        transactions.accountId.isIn(search.accountIds) |
+            transactions.toAccountId.isIn(search.accountIds),
+      if (search.hasCategoryFilter)
+        Expression.or([
+          if (search.categoryIds.isNotEmpty)
+            transactions.categoryId.isIn(search.categoryIds),
+          if (search.subcategoryIds.isNotEmpty)
+            transactions.subcategoryId.isIn(search.subcategoryIds),
+          if (search.bareCategoryIds.isNotEmpty)
+            transactions.categoryId.isIn(search.bareCategoryIds) &
+                transactions.subcategoryId.isNull(),
+        ]),
+      if (search.minAmount != null)
+        const CustomExpression<double>(twdAmountSql)
+            .isBiggerOrEqualValue(search.minAmount!.toDouble()),
+      if (search.maxAmount != null)
+        const CustomExpression<double>(twdAmountSql)
+            .isSmallerOrEqualValue(search.maxAmount!.toDouble()),
+    ];
+    return conditions.isEmpty
+        ? const Constant(true)
+        : Expression.and(conditions);
   }
 
   /// 紀錄 join 帳戶與分類的查詢，以及把查詢結果的一列轉成 [TransactionDetails] 的函式。

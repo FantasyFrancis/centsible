@@ -5,6 +5,7 @@ import '../../data/daos/transactions_dao.dart';
 import '../../data/tables.dart';
 import '../../providers.dart';
 import '../categories/categories_page.dart';
+import '../search/search_criteria.dart';
 import 'records_summary.dart';
 import 'records_widgets.dart';
 import 'calendar_view.dart';
@@ -25,13 +26,23 @@ class RecordsPage extends ConsumerWidget {
     return Scaffold(
       appBar: AppBar(
         title: const Text('明細'),
-        // 月份切換放在標題列下方的獨立一列：標題列右邊有兩個按鈕，
+        // 月份切換放在標題列下方的獨立一列：標題列右邊有三個按鈕，
         // 窄手機上放在中間會擠不下（400 寬的畫面會超出 24 像素）。
         bottom: PreferredSize(
           preferredSize: const Size.fromHeight(48),
           child: MonthSwitcher(month: month),
         ),
         actions: [
+          // 切到搜尋分頁並跳出鍵盤（階段 20）。和導覽列的搜尋是同一頁、同一組條件。
+          IconButton(
+            key: const Key('records-search'),
+            tooltip: '搜尋',
+            icon: const Icon(Icons.search),
+            onPressed: () {
+              ref.read(homeTabProvider.notifier).select(HomeTab.search);
+              ref.read(searchFocusRequestProvider.notifier).request();
+            },
+          ),
           // 圖示顯示「按下去會切換成什麼」，和多數 App 的習慣一致。
           IconButton(
             tooltip: view == RecordsView.list ? '月曆檢視' : '列表檢視',

@@ -93,6 +93,22 @@ final allEntriesProvider = StreamProvider<List<TransactionDetails>>((ref) {
   return ref.watch(databaseProvider).transactionsDao.watchAllDetails();
 });
 
+/// 主畫面的分頁，順序就是導覽列上的順序。
+/// 搜尋（階段 20）放在「更多」前面，原本四個分頁的位置不變。
+enum HomeTab { records, stats, accounts, search, more }
+
+/// 目前在哪個分頁。放在 provider 裡，明細頁的搜尋按鈕才能切到搜尋分頁。
+class CurrentHomeTab extends Notifier<HomeTab> {
+  @override
+  HomeTab build() => HomeTab.records;
+
+  void select(HomeTab tab) => state = tab;
+}
+
+final homeTabProvider = NotifierProvider<CurrentHomeTab, HomeTab>(
+  CurrentHomeTab.new,
+);
+
 /// 明細頁的兩種顯示方式。
 enum RecordsView { list, calendar }
 

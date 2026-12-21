@@ -72,9 +72,12 @@ class MonthSummaryCard extends StatelessWidget {
 
 /// 一天的紀錄：日期標題（附當天收支）加上每一筆紀錄。
 class DaySection extends StatelessWidget {
-  const DaySection({super.key, required this.group});
+  const DaySection({super.key, required this.group, this.currentYear});
 
   final DayGroup group;
+
+  /// 見 [DayHeader.currentYear]。搜尋結果會跨年，要傳。
+  final int? currentYear;
 
   @override
   Widget build(BuildContext context) {
@@ -85,6 +88,7 @@ class DaySection extends StatelessWidget {
       children: [
         DayHeader(
           dateKey: group.dateKey,
+          currentYear: currentYear,
           trailing: Row(
             children: [
               if (totals.income > 0)

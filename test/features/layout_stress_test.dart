@@ -113,10 +113,8 @@ void main() {
         await db.budgetsDao.setBudget(amount: 999999999);
         await db.budgetsDao.setBudget(categoryId: food.id, amount: 1);
         // 階段 19：名稱 20 個字、9 位數金額的常用範本；很長的備註（備註建議）。
-        final firstAccount = (await db.accountsDao.watchBalances().first)
-            .first
-            .account
-            .id;
+        final firstAccount =
+            (await db.accountsDao.watchBalances().first).first.account.id;
         for (var i = 0; i < 3; i++) {
           await db.templatesDao.createTemplate(
             name: '很長很長的範本名稱用來測試版面會不會爆$i',
@@ -452,10 +450,7 @@ void main() {
       await pumpUntilFound(tester, find.byKey(const Key('amount')));
       await pumpUntilSettled(tester);
       // 階段 19：算式和結果、計算機鍵盤、常用範本、全部分類、備註建議。
-      await tester.enterText(
-        find.byKey(const Key('amount')),
-        '999999999÷3×2',
-      );
+      await tester.enterText(find.byKey(const Key('amount')), '999999999÷3×2');
       await pumpUntilSettled(tester);
       expect(find.byKey(const Key('key-backspace')), findsOneWidget);
       expect(find.byKey(const Key('save-next')), findsOneWidget);
@@ -475,6 +470,75 @@ void main() {
       await pumpUntilFound(tester, find.byKey(const Key('note-suggestions')));
       await pumpUntilSettled(tester);
       await tester.tap(find.byType(BackButton));
+      await pumpUntilSettled(tester);
+
+      // 階段 20：搜尋分頁。每個篩選都設上最長的內容，篩選按鈕換行、結果有最大金額。
+      await tester.tap(find.widgetWithText(NavigationDestination, '搜尋'));
+      await pumpUntilFound(tester, find.byKey(const Key('search-hint')));
+      await pumpUntilSettled(tester);
+      Future<void> pick(String filter, List<Finder> rows) async {
+        await tester.tap(find.byKey(Key('filter-$filter')));
+        await pumpUntilSettled(tester);
+        for (final row in rows) {
+          await tester.scrollUntilVisible(
+            row,
+            100,
+            scrollable: find.byType(Scrollable).last,
+          );
+          await pumpUntilSettled(tester);
+          await tester.tap(row);
+          await tester.pump();
+        }
+        await tester.tap(find.byKey(const Key('pick-done')));
+        await pumpUntilSettled(tester);
+      }
+
+      await pick('type', [
+        find.byKey(const Key('pick-type-expense')),
+        find.byKey(const Key('pick-type-income')),
+      ]);
+      await pick('account', [
+        find.byKey(const Key('pick-account-1')),
+        find.widgetWithText(CheckboxListTile, '很長的外幣帳戶名稱' * 3 + '最長的'),
+      ]);
+      // 階段 20.1：展開飲食，單獨勾最長的子分類（按鈕上顯示「飲食・很長…」）。
+      await pick('category', [
+        find.descendant(
+          of: find.widgetWithText(CheckboxListTile, '飲食'),
+          matching: find.byTooltip('展開子分類'),
+        ),
+        find.widgetWithText(CheckboxListTile, '很長很長的子分類名稱用來測試版面會不會爆'),
+      ]);
+      await tester.tap(find.byKey(const Key('filter-amount')));
+      await pumpUntilSettled(tester);
+      await tester.enterText(find.byKey(const Key('amount-min')), '1');
+      await tester.enterText(find.byKey(const Key('amount-max')), '999999999');
+      await tester.tap(find.byKey(const Key('amount-ok')));
+      await pumpUntilSettled(tester);
+      await tester.tap(find.byKey(const Key('filter-date')));
+      await pumpUntilSettled(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('date-thisYear')),
+        100,
+        scrollable: find.byType(Scrollable).last,
+      );
+      await pumpUntilSettled(tester);
+      await tester.tap(find.byKey(const Key('date-thisYear')));
+      await pumpUntilFound(tester, find.byKey(const Key('search-count')));
+      await pumpUntilSettled(tester);
+      await tester.enterText(find.byKey(const Key('search-field')), '沒有這個字zzz');
+      await tester.pump(const Duration(milliseconds: 350));
+      await pumpUntilFound(tester, find.byKey(const Key('search-empty')));
+      await pumpUntilSettled(tester);
+      await tester.tap(find.byKey(const Key('search-clear')));
+      await pumpUntilFound(tester, find.byKey(const Key('search-count')));
+      await pumpUntilSettled(tester);
+      await tester.drag(
+        find.byKey(const Key('search-count')),
+        const Offset(0, -3000),
+      );
+      await pumpUntilSettled(tester);
+      await tester.tap(find.widgetWithText(NavigationDestination, '明細'));
       await pumpUntilSettled(tester);
 
       // 子分類管理頁

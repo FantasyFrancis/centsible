@@ -8,9 +8,10 @@ import '../more/more_page.dart';
 import '../records/records_page.dart';
 import '../records/records_widgets.dart';
 import '../recurring/recurring_confirm_page.dart';
+import '../search/search_page.dart';
 import '../stats/stats_page.dart';
 
-/// App 主框架：導覽列加上四個分頁。
+/// App 主框架：導覽列加上五個分頁（階段 20 加了搜尋）。
 ///
 /// 導覽列在手機直放時在底部；iPad、手機橫放（寬度 600 以上）時改到左側（階段 17），
 /// 螢幕比較寬、比較矮，放左邊才不會擠掉看圖表的高度。
@@ -26,7 +27,10 @@ class HomeShell extends ConsumerStatefulWidget {
 }
 
 class _HomeShellState extends ConsumerState<HomeShell> {
-  int _index = 0;
+  int get _index => ref.watch(homeTabProvider).index;
+
+  void _select(int i) =>
+      ref.read(homeTabProvider.notifier).select(HomeTab.values[i]);
 
   /// 手機轉向時，分頁從 body 搬到 Row 裡（或反過來）。有 GlobalKey 的話，
   /// Flutter 會把整棵分頁「搬過去」而不是重建，捲動位置、統計選到的分頁都還在。
@@ -116,10 +120,12 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     );
   }
 
+  /// 順序和 [HomeTab] 一樣。
   static const _pages = <Widget>[
     RecordsPage(),
     StatsPage(),
     AccountsPage(),
+    SearchPage(),
     MorePage(),
   ];
 
@@ -167,26 +173,36 @@ class _HomeShellState extends ConsumerState<HomeShell> {
 
   /// 大螢幕的左側導覽列。目的地和底部導覽列一樣，只是換一種排法。
   Widget _navigationRail() {
+    final rail = NavigationRail(
+      selectedIndex: _index,
+      onDestinationSelected: _select,
+      labelType: NavigationRailLabelType.all,
+      groupAlignment: -1, // 從上面開始排
+      destinations: [
+        for (final d in _destinations)
+          NavigationRailDestination(
+            icon: Icon(d.icon),
+            selectedIcon: Icon(d.selectedIcon),
+            label: Text(d.label),
+          ),
+      ],
+    );
+    // 手機橫放只有 390 高，字體放大時五個分頁放不下（階段 20 多了搜尋），
+    // 放不下就讓導覽列可以上下捲；放得下時撐滿整個高度，和原本一樣。
     return SafeArea(
       right: false,
-      child: NavigationRail(
-        selectedIndex: _index,
-        onDestinationSelected: (i) => setState(() => _index = i),
-        labelType: NavigationRailLabelType.all,
-        groupAlignment: -1, // 從上面開始排
-        destinations: [
-          for (final d in _destinations)
-            NavigationRailDestination(
-              icon: Icon(d.icon),
-              selectedIcon: Icon(d.selectedIcon),
-              label: Text(d.label),
-            ),
-        ],
+      child: LayoutBuilder(
+        builder: (context, constraints) => SingleChildScrollView(
+          child: ConstrainedBox(
+            constraints: BoxConstraints(minHeight: constraints.maxHeight),
+            child: IntrinsicHeight(child: rail),
+          ),
+        ),
       ),
     );
   }
 
-  /// 四個分頁的圖示和名稱，底部導覽列和左側導覽列共用。
+  /// 五個分頁的圖示和名稱，底部導覽列和左側導覽列共用。順序和 [HomeTab] 一樣。
   static const _destinations = [
     (
       icon: Icons.receipt_long_outlined,
@@ -199,13 +215,14 @@ class _HomeShellState extends ConsumerState<HomeShell> {
       selectedIcon: Icons.account_balance_wallet,
       label: '帳戶',
     ),
+    (icon: Icons.search, selectedIcon: Icons.search, label: '搜尋'),
     (icon: Icons.more_horiz, selectedIcon: Icons.more_horiz, label: '更多'),
   ];
 
   Widget _navigationBar() {
     return NavigationBar(
       selectedIndex: _index,
-      onDestinationSelected: (i) => setState(() => _index = i),
+      onDestinationSelected: _select,
       destinations: [
         for (final d in _destinations)
           NavigationDestination(
@@ -217,15 +234,15 @@ class _HomeShellState extends ConsumerState<HomeShell> {
     );
   }
 
-  /// 依目前的分頁顯示對應的新增按鈕；統計、更多頁沒有。
-  Widget? _buildFab() => switch (_index) {
-    0 => FloatingActionButton(
+  /// 依目前的分頁顯示對應的新增按鈕；統計、搜尋、更多頁沒有。
+  Widget? _buildFab() => switch (HomeTab.values[_index]) {
+    HomeTab.records => FloatingActionButton(
       key: const ValueKey('fab-record'),
       tooltip: '新增紀錄',
       onPressed: () => openNewTransactionForm(context, ref),
       child: const Icon(Icons.add),
     ),
-    2 => FloatingActionButton(
+    HomeTab.accounts => FloatingActionButton(
       key: const ValueKey('fab-account'),
       tooltip: '新增帳戶',
       onPressed: () => openAccountForm(context),
